@@ -1,0 +1,341 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 1 / Global Safety Net: Default deny all unmatched paths
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Reusable Hardened Global Primitives ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() &&
+        request.auth.token.email is string &&
+        request.auth.token.email.lower() == 'dvdaydenko@gmail.com';
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidClassName(cls) {
+      return cls is string && cls in ['7-А', '7-Б', '7-В', '7-Г', '7-Д'];
+    }
+
+    function isValidIsoTime(val) {
+      return val is string && val.size() >= 10 && val.size() <= 40;
+    }
+
+    function isValidOptionalChoice(val, allowed) {
+      return val is string && val.size() <= 32 && (val == '' || val in allowed);
+    }
+
+    // --- Validation Blueprint: StudentProfile ---
+    function isValidStudentProfile(data, pathUid) {
+      return data.keys().hasAll(['uid', 'fullName', 'className', 'adaptedMode', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'fullName', 'className', 'adaptedMode', 'createdAt', 'updatedAt']) &&
+        isValidId(data.uid) &&
+        data.uid == pathUid &&
+        data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 140 &&
+        isValidClassName(data.className) &&
+        data.adaptedMode is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // --- Validation Blueprint: Answers Map ---
+    function isValidAnswers(ans) {
+      return ans is map &&
+        ans.keys().hasAll([
+          'q1', 'q2', 'q3', 'q4', 'q5', 'q6',
+          'q7_1', 'q7_2', 'q7_3', 'q7_4',
+          'q8_1', 'q8_2', 'q8_3', 'q8_4',
+          'q9_1', 'q9_2', 'q9_3', 'q9_4',
+          'q10_1', 'q10_2',
+          'q11_1', 'q11_2',
+          'q12_topic', 'q12_text'
+        ]) &&
+        ans.keys().hasOnly([
+          'q1', 'q2', 'q3', 'q4', 'q5', 'q6',
+          'q7_1', 'q7_2', 'q7_3', 'q7_4',
+          'q8_1', 'q8_2', 'q8_3', 'q8_4',
+          'q9_1', 'q9_2', 'q9_3', 'q9_4',
+          'q10_1', 'q10_2',
+          'q11_1', 'q11_2',
+          'q12_topic', 'q12_text'
+        ]) &&
+        isValidOptionalChoice(ans.q1, ['A', 'B', 'C', 'D']) &&
+        isValidOptionalChoice(ans.q2, ['A', 'B', 'C', 'D']) &&
+        isValidOptionalChoice(ans.q3, ['A', 'B', 'C', 'D']) &&
+        isValidOptionalChoice(ans.q4, ['A', 'B', 'C', 'D']) &&
+        isValidOptionalChoice(ans.q5, ['A', 'B', 'C', 'D']) &&
+        isValidOptionalChoice(ans.q6, ['A', 'B', 'C', 'D']) &&
+        isValidOptionalChoice(ans.q7_1, ['A', 'B', 'V', 'G', 'D']) &&
+        isValidOptionalChoice(ans.q7_2, ['A', 'B', 'V', 'G', 'D']) &&
+        isValidOptionalChoice(ans.q7_3, ['A', 'B', 'V', 'G', 'D']) &&
+        isValidOptionalChoice(ans.q7_4, ['A', 'B', 'V', 'G', 'D']) &&
+        isValidOptionalChoice(ans.q8_1, ['P', 'M']) &&
+        isValidOptionalChoice(ans.q8_2, ['P', 'M']) &&
+        isValidOptionalChoice(ans.q8_3, ['P', 'M']) &&
+        isValidOptionalChoice(ans.q8_4, ['P', 'M']) &&
+        isValidOptionalChoice(ans.q9_1, ['дискримінація', 'самоідентифікація', 'омбудсмен', 'спільнота', 'корупція', 'суспільство']) &&
+        isValidOptionalChoice(ans.q9_2, ['дискримінація', 'самоідентифікація', 'омбудсмен', 'спільнота', 'корупція', 'суспільство']) &&
+        isValidOptionalChoice(ans.q9_3, ['дискримінація', 'самоідентифікація', 'омбудсмен', 'спільнота', 'корупція', 'суспільство']) &&
+        isValidOptionalChoice(ans.q9_4, ['дискримінація', 'самоідентифікація', 'омбудсмен', 'спільнота', 'корупція', 'суспільство']) &&
+        ans.q10_1 is list && ans.q10_1.size() <= 4 && ans.q10_1.hasOnly(['1', '2', '3', '4']) &&
+        ans.q10_2 is string && ans.q10_2.size() <= 3500 &&
+        isValidOptionalChoice(ans.q11_1, ['A', 'B', 'C', 'D']) &&
+        ans.q11_2 is string && ans.q11_2.size() <= 3500 &&
+        isValidOptionalChoice(ans.q12_topic, ['A', 'B']) &&
+        ans.q12_text is string && ans.q12_text.size() <= 6000;
+    }
+
+    // --- Validation Blueprint: Rubric Map ---
+    function isValidRubric(r) {
+      return r is map &&
+        r.keys().hasAll(['rub10_2', 'rub11_2', 'rub12_1', 'rub12_2', 'rub12_3', 'rub12_4']) &&
+        r.keys().hasOnly(['rub10_2', 'rub11_2', 'rub12_1', 'rub12_2', 'rub12_3', 'rub12_4']) &&
+        (r.rub10_2 is int || r.rub10_2 is float) && r.rub10_2 >= 0 && r.rub10_2 <= 1 &&
+        (r.rub11_2 is int || r.rub11_2 is float) && r.rub11_2 >= 0 && r.rub11_2 <= 1 &&
+        (r.rub12_1 is int || r.rub12_1 is float) && r.rub12_1 >= 0 && r.rub12_1 <= 0.5 &&
+        (r.rub12_2 is int || r.rub12_2 is float) && r.rub12_2 >= 0 && r.rub12_2 <= 1 &&
+        (r.rub12_3 is int || r.rub12_3 is float) && r.rub12_3 >= 0 && r.rub12_3 <= 1 &&
+        (r.rub12_4 is int || r.rub12_4 is float) && r.rub12_4 >= 0 && r.rub12_4 <= 0.5;
+    }
+
+    function rubricSum(r) {
+      return r.rub10_2 + r.rub11_2 + r.rub12_1 + r.rub12_2 + r.rub12_3 + r.rub12_4;
+    }
+
+    function isZeroRubric(r) {
+      return r.rub10_2 == 0 && r.rub11_2 == 0 && r.rub12_1 == 0 &&
+        r.rub12_2 == 0 && r.rub12_3 == 0 && r.rub12_4 == 0;
+    }
+
+    // --- Validation Blueprint: Integrity Map ---
+    function isValidIntegrity(i) {
+      return i is map &&
+        i.keys().hasAll(['tabSwitches', 'awaySeconds', 'pasteAttempts']) &&
+        i.keys().hasOnly(['tabSwitches', 'awaySeconds', 'pasteAttempts']) &&
+        i.tabSwitches is int && i.tabSwitches >= 0 && i.tabSwitches <= 5000 &&
+        i.awaySeconds is int && i.awaySeconds >= 0 && i.awaySeconds <= 86400 &&
+        i.pasteAttempts is int && i.pasteAttempts >= 0 && i.pasteAttempts <= 5000;
+    }
+
+    // --- Validation Blueprint: ClassroomSync Map ---
+    function isValidClassroomSync(cs) {
+      return cs is map &&
+        cs.keys().hasAll([
+          'courseId', 'courseName', 'courseWorkId', 'courseWorkTitle',
+          'studentSubmissionId', 'classroomUserId', 'driveFileId',
+          'driveFileLink', 'turnedInAt', 'draftGradeSynced', 'draftGradeSyncedAt'
+        ]) &&
+        cs.keys().hasOnly([
+          'courseId', 'courseName', 'courseWorkId', 'courseWorkTitle',
+          'studentSubmissionId', 'classroomUserId', 'driveFileId',
+          'driveFileLink', 'turnedInAt', 'draftGradeSynced', 'draftGradeSyncedAt'
+        ]) &&
+        isValidId(cs.courseId) &&
+        cs.courseName is string && cs.courseName.size() <= 200 &&
+        isValidId(cs.courseWorkId) &&
+        cs.courseWorkTitle is string && cs.courseWorkTitle.size() <= 200 &&
+        isValidId(cs.studentSubmissionId) &&
+        cs.classroomUserId is string && cs.classroomUserId.size() <= 128 &&
+        cs.driveFileId is string && cs.driveFileId.size() <= 200 &&
+        cs.driveFileLink is string && cs.driveFileLink.size() <= 600 &&
+        cs.turnedInAt is string && cs.turnedInAt.size() <= 40 &&
+        (cs.draftGradeSynced == null || (cs.draftGradeSynced is int && cs.draftGradeSynced >= 0 && cs.draftGradeSynced <= 12)) &&
+        cs.draftGradeSyncedAt is string && cs.draftGradeSyncedAt.size() <= 40;
+    }
+
+    // --- Validation Blueprint: ClassroomAssignment ---
+    function isValidClassroomAssignment(data, pathWorkId) {
+      return data.keys().hasAll([
+          'courseWorkId', 'courseId', 'courseName', 'courseSection',
+          'title', 'alternateLink', 'launchUrl', 'maxPoints',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'courseWorkId', 'courseId', 'courseName', 'courseSection',
+          'title', 'alternateLink', 'launchUrl', 'maxPoints',
+          'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.courseWorkId) &&
+        data.courseWorkId == pathWorkId &&
+        isValidId(data.courseId) &&
+        data.courseName is string && data.courseName.size() >= 1 && data.courseName.size() <= 200 &&
+        data.courseSection is string && data.courseSection.size() <= 120 &&
+        data.title is string && data.title.size() >= 2 && data.title.size() <= 200 &&
+        data.alternateLink is string && data.alternateLink.size() <= 500 &&
+        data.launchUrl is string && data.launchUrl.size() >= 1 && data.launchUrl.size() <= 600 &&
+        data.maxPoints is int && data.maxPoints == 12 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // --- Validation Blueprint: DiagnosticSubmission ---
+    function isValidSubmission(data, pathUid) {
+      return data.keys().hasAll([
+          'uid', 'fullName', 'className', 'adaptedMode', 'timerMinutes',
+          'status', 'schemaVersion', 'variantCode', 'source',
+          'pledgeAcceptedAt', 'startedAt', 'finishedAt', 'durationMin',
+          'answers', 'autoScore', 'manualScore', 'totalScore', 'finalGrade',
+          'achievementLevel', 'rubric', 'teacherComment', 'integrity',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'uid', 'fullName', 'className', 'adaptedMode', 'timerMinutes',
+          'status', 'schemaVersion', 'variantCode', 'source',
+          'pledgeAcceptedAt', 'startedAt', 'finishedAt', 'durationMin',
+          'answers', 'autoScore', 'manualScore', 'totalScore', 'finalGrade',
+          'achievementLevel', 'rubric', 'teacherComment', 'integrity',
+          'classroomSync', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.uid) &&
+        data.uid == pathUid &&
+        data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 140 &&
+        isValidClassName(data.className) &&
+        data.adaptedMode is bool &&
+        data.timerMinutes is int && data.timerMinutes == 45 &&
+        data.status is string && data.status in ['submitted', 'graded'] &&
+        data.schemaVersion is string && data.schemaVersion.size() >= 1 && data.schemaVersion.size() <= 16 &&
+        data.variantCode is string && data.variantCode.size() <= 24 && data.variantCode.matches('^V-[A-F0-9]{8}$') &&
+        data.source is string && data.source in ['cloud', 'json-import'] &&
+        isValidIsoTime(data.pledgeAcceptedAt) &&
+        isValidIsoTime(data.startedAt) &&
+        isValidIsoTime(data.finishedAt) &&
+        data.durationMin is int && data.durationMin >= 0 && data.durationMin <= 1440 &&
+        isValidAnswers(data.answers) &&
+        (data.autoScore is int || data.autoScore is float) && data.autoScore >= 0 && data.autoScore <= 7 &&
+        (data.manualScore is int || data.manualScore is float) && data.manualScore >= 0 && data.manualScore <= 5 &&
+        (data.totalScore is int || data.totalScore is float) && data.totalScore >= 0 && data.totalScore <= 12 &&
+        data.finalGrade is int && data.finalGrade >= 0 && data.finalGrade <= 12 &&
+        data.achievementLevel is string && data.achievementLevel.size() >= 1 && data.achievementLevel.size() <= 40 &&
+        isValidRubric(data.rubric) &&
+        data.teacherComment is string && data.teacherComment.size() <= 2000 &&
+        isValidIntegrity(data.integrity) &&
+        (!('classroomSync' in data) || isValidClassroomSync(data.classroomSync)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // --- Collection: users/{uid} ---
+    match /users/{uid} {
+      allow get: if isValidId(uid) && (isOwner(uid) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(uid) &&
+        isVerifiedUser() &&
+        isOwner(uid) &&
+        isValidStudentProfile(incoming(), uid) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(uid) &&
+        isVerifiedUser() &&
+        isValidStudentProfile(incoming(), uid) &&
+        (isOwner(uid) || isAdmin()) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'className', 'adaptedMode', 'updatedAt']);
+      allow delete: if isValidId(uid) && isAdmin();
+    }
+
+    // --- Collection: submissions/{uid} ---
+    match /submissions/{uid} {
+      allow get: if isValidId(uid) && (isOwner(uid) || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if isValidId(uid) &&
+        isVerifiedUser() &&
+        isValidSubmission(incoming(), uid) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time && (
+          // Student one-time initial submission
+          (
+            isOwner(uid) &&
+            incoming().source == 'cloud' &&
+            incoming().status == 'submitted' &&
+            incoming().manualScore == 0 &&
+            isZeroRubric(incoming().rubric) &&
+            incoming().teacherComment == '' &&
+            !('classroomSync' in incoming()) &&
+            math.abs(incoming().totalScore - incoming().autoScore) < 0.01
+          ) ||
+          // Admin JSON backup import
+          isAdmin()
+        );
+
+      allow update: if isValidId(uid) &&
+        isValidSubmission(incoming(), uid) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          // Admin grading & Classroom draft-grade sync
+          (
+            isAdmin() &&
+            math.abs(incoming().manualScore - rubricSum(incoming().rubric)) < 0.01 &&
+            math.abs(incoming().totalScore - (existing().autoScore + incoming().manualScore)) < 0.01 &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'status',
+              'rubric',
+              'manualScore',
+              'totalScore',
+              'finalGrade',
+              'achievementLevel',
+              'teacherComment',
+              'classroomSync',
+              'updatedAt'
+            ])
+          ) ||
+          // Student owner recording Google Classroom turn-in link (cannot alter answers/scores/draftGrade)
+          (
+            isVerifiedUser() &&
+            isOwner(uid) &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['classroomSync', 'updatedAt']) &&
+            'classroomSync' in incoming() &&
+            incoming().classroomSync.draftGradeSynced == null &&
+            incoming().classroomSync.draftGradeSyncedAt == ''
+          )
+        );
+
+      allow delete: if isValidId(uid) && isAdmin();
+    }
+
+    // --- Collection: classroomAssignments/{courseWorkId} ---
+    match /classroomAssignments/{courseWorkId} {
+      allow get: if isValidId(courseWorkId) && isVerifiedUser();
+      allow list: if isVerifiedUser() && request.query.limit != null && request.query.limit <= 50;
+      allow create: if isValidId(courseWorkId) &&
+        isAdmin() &&
+        isValidClassroomAssignment(incoming(), courseWorkId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(courseWorkId) &&
+        isAdmin() &&
+        isValidClassroomAssignment(incoming(), courseWorkId) &&
+        incoming().courseWorkId == existing().courseWorkId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time;
+      allow delete: if isValidId(courseWorkId) && isAdmin();
+    }
+  }
+}

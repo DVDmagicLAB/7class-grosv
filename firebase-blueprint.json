@@ -1,0 +1,283 @@
+{
+  "entities": {
+    "StudentProfile": {
+      "title": "StudentProfile",
+      "description": "Профіль учня 7 класу для проходження діагностичної семестрової роботи з громадянської освіти.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Унікальний ідентифікатор користувача Firebase Auth."
+        },
+        "fullName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 140,
+          "description": "Прізвище та ім'я учня або учениці."
+        },
+        "className": {
+          "type": "string",
+          "enum": ["7-А", "7-Б", "7-В", "7-Г", "7-Д"],
+          "description": "Клас учня."
+        },
+        "adaptedMode": {
+          "type": "boolean",
+          "description": "Ознака адаптованого режиму без обмеження часу."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Серверна мітка часу створення профілю."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Серверна мітка часу останнього оновлення профілю."
+        }
+      },
+      "required": ["uid", "fullName", "className", "adaptedMode", "createdAt", "updatedAt"]
+    },
+    "DiagnosticSubmission": {
+      "title": "DiagnosticSubmission",
+      "description": "Здана діагностична семестрова робота за І семестр з громадянської освіти (7 клас, § 1–7).",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Ідентифікатор власника роботи або імпортованої копії."
+        },
+        "fullName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 140,
+          "description": "Прізвище та ім'я учня / учениці."
+        },
+        "className": {
+          "type": "string",
+          "enum": ["7-А", "7-Б", "7-В", "7-Г", "7-Д"],
+          "description": "Клас учня."
+        },
+        "adaptedMode": {
+          "type": "boolean",
+          "description": "Чи виконувалась робота в адаптованому режимі без обмеження часу."
+        },
+        "timerMinutes": {
+          "type": "number",
+          "description": "Базовий орієнтовний час виконання (45 хвилин)."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["submitted", "graded"],
+          "description": "Статус перевірки роботи."
+        },
+        "schemaVersion": {
+          "type": "string",
+          "maxLength": 16,
+          "description": "Версія схеми документа (1.1)."
+        },
+        "variantCode": {
+          "type": "string",
+          "maxLength": 24,
+          "pattern": "^V-[A-F0-9]{8}$",
+          "description": "Унікальний код детермінованого перемішування варіантів."
+        },
+        "source": {
+          "type": "string",
+          "enum": ["cloud", "json-import"],
+          "description": "Джерело надходження роботи."
+        },
+        "pledgeAcceptedAt": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "Час підтвердження декларації академічної доброчесності (ISO)."
+        },
+        "startedAt": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "Час початку виконання роботи (ISO)."
+        },
+        "finishedAt": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "Час завершення роботи (ISO)."
+        },
+        "durationMin": {
+          "type": "number",
+          "description": "Тривалість виконання у хвилинах."
+        },
+        "answers": {
+          "type": "object",
+          "description": "Словник відповідей на завдання № 1–12."
+        },
+        "autoScore": {
+          "type": "number",
+          "description": "Автоматично нарахований бал (0.00–7.00)."
+        },
+        "manualScore": {
+          "type": "number",
+          "description": "Бал вчителя за аналітичною рубрикою (0.00–5.00)."
+        },
+        "totalScore": {
+          "type": "number",
+          "description": "Сумарний бал (0.00–12.00)."
+        },
+        "finalGrade": {
+          "type": "number",
+          "description": "Підсумкова оцінка за 12-бальною шкалою (0–12)."
+        },
+        "achievementLevel": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "Рівень досягнень (Не виконано, Початковий, Середній, Достатній, Високий)."
+        },
+        "rubric": {
+          "type": "object",
+          "description": "Деталізація балів відкритих завдань (rub10_2, rub11_2, rub12_1..rub12_4)."
+        },
+        "teacherComment": {
+          "type": "string",
+          "maxLength": 2000,
+          "description": "Індивідуальний зворотний зв'язок учителя."
+        },
+        "integrity": {
+          "type": "object",
+          "description": "Телеметрія академічної доброчесності (tabSwitches, awaySeconds, pasteAttempts)."
+        },
+        "classroomSync": {
+          "type": "object",
+          "description": "Необов'язкові метадані синхронізації з Google Classroom та Google Drive (курс, завдання, ID здачі, файл Drive, чернетка оцінки)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Серверна мітка часу здачі."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Серверна мітка часу останньої зміни."
+        }
+      },
+      "required": [
+        "uid",
+        "fullName",
+        "className",
+        "adaptedMode",
+        "timerMinutes",
+        "status",
+        "schemaVersion",
+        "variantCode",
+        "source",
+        "pledgeAcceptedAt",
+        "startedAt",
+        "finishedAt",
+        "durationMin",
+        "answers",
+        "autoScore",
+        "manualScore",
+        "totalScore",
+        "finalGrade",
+        "achievementLevel",
+        "rubric",
+        "teacherComment",
+        "integrity",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ClassroomAssignment": {
+      "title": "ClassroomAssignment",
+      "description": "Опубліковане вчителем 12-бальне завдання діагностичної роботи у курсі Google Classroom.",
+      "type": "object",
+      "properties": {
+        "courseWorkId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Ідентифікатор CourseWork у Google Classroom."
+        },
+        "courseId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Ідентифікатор курсу у Google Classroom."
+        },
+        "courseName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Назва курсу в Google Classroom."
+        },
+        "courseSection": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Підрозділ або клас курсу в Google Classroom."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 200,
+          "description": "Назва опублікованого завдання."
+        },
+        "alternateLink": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Пряме посилання на завдання в Google Classroom."
+        },
+        "launchUrl": {
+          "type": "string",
+          "maxLength": 600,
+          "description": "Посилання на цей застосунок із параметрами ?courseId=...&workId=..."
+        },
+        "maxPoints": {
+          "type": "number",
+          "description": "Максимальна кількість балів у Google Classroom (12)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Серверна мітка часу публікації."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Серверна мітка часу оновлення."
+        }
+      },
+      "required": [
+        "courseWorkId",
+        "courseId",
+        "courseName",
+        "courseSection",
+        "title",
+        "alternateLink",
+        "launchUrl",
+        "maxPoints",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{uid}": {
+      "schema": { "$ref": "#/entities/StudentProfile" },
+      "description": "Персональні профілі учнів (доступ лише власнику та підтвердженому адміністратору)."
+    },
+    "/submissions/{uid}": {
+      "schema": { "$ref": "#/entities/DiagnosticSubmission" },
+      "description": "Здані діагностичні семестрові роботи (одноразове створення учнем, перевірка та імпорт адміністратором)."
+    },
+    "/classroomAssignments/{courseWorkId}": {
+      "schema": { "$ref": "#/entities/ClassroomAssignment" },
+      "description": "Опубліковані вчителем завдання у Google Classroom для двосторонньої синхронізації."
+    }
+  }
+}
