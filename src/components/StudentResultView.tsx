@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import type { User } from 'firebase/auth';
 import { BookOpen, Check, Copy, Download, Printer } from 'lucide-react';
 import { LICENSE_INFO } from '../data/licenseInfo';
+import type { ClassroomAuthErrorInfo } from '../services/firebase';
 import type {
   ClassroomAssignmentRecord,
   ClassroomSyncInfo,
@@ -20,6 +21,7 @@ interface StudentResultViewProps {
   user: User | null;
   workspaceToken: string | null;
   authBusy: boolean;
+  classroomConnectError?: ClassroomAuthErrorInfo | null;
   onConnectWorkspace: () => void;
   classroomContext: { courseId: string | null; workId: string | null };
   publishedAssignments: ClassroomAssignmentRecord[];
@@ -34,6 +36,7 @@ export function StudentResultView({
   user,
   workspaceToken,
   authBusy,
+  classroomConnectError = null,
   onConnectWorkspace,
   classroomContext,
   publishedAssignments,
@@ -137,7 +140,9 @@ export function StudentResultView({
           user={user}
           workspaceToken={workspaceToken}
           authBusy={authBusy}
+          classroomConnectError={classroomConnectError}
           onConnectWorkspace={onConnectWorkspace}
+          onDownloadJson={onDownloadJson}
           classroomContext={classroomContext}
           publishedAssignments={publishedAssignments}
           onTurnedIn={onTurnedInClassroom}

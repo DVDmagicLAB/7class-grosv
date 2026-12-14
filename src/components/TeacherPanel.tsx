@@ -10,7 +10,10 @@ import {
 } from 'lucide-react';
 import { CLASS_OPTIONS } from '../data/examData';
 import { isTeacherAdminEmail } from '../data/licenseInfo';
-import { describeFirestoreError } from '../services/firebase';
+import {
+  describeFirestoreError,
+  type ClassroomAuthErrorInfo,
+} from '../services/firebase';
 import {
   deleteSubmissionAsTeacher,
   gradeSubmissionAsTeacher,
@@ -36,10 +39,21 @@ interface TeacherPanelProps {
   user: User | null;
   workspaceToken: string | null;
   authBusy: boolean;
+  workspaceBusy: boolean;
+  classroomConnectError?: ClassroomAuthErrorInfo | null;
   onSignIn: () => void;
+  onConnectClassroom: () => void;
 }
 
-export function TeacherPanel({ user, workspaceToken, authBusy, onSignIn }: TeacherPanelProps) {
+export function TeacherPanel({
+  user,
+  workspaceToken,
+  authBusy,
+  workspaceBusy,
+  classroomConnectError = null,
+  onSignIn,
+  onConnectClassroom,
+}: TeacherPanelProps) {
   const isAdmin = Boolean(user && user.emailVerified && isTeacherAdminEmail(user.email));
 
   const [submissions, setSubmissions] = useState<SubmissionRecord[]>([]);
@@ -212,8 +226,9 @@ export function TeacherPanel({ user, workspaceToken, authBusy, onSignIn }: Teach
         saving={saving}
         saveFeedback={saveFeedback}
         workspaceToken={workspaceToken}
-        authBusy={authBusy}
-        onConnectWorkspace={onSignIn}
+        authBusy={workspaceBusy}
+        classroomConnectError={classroomConnectError}
+        onConnectWorkspace={onConnectClassroom}
         classroomAssignments={assignments}
         onClassroomSyncUpdated={(nextSync) =>
           handleClassroomSyncUpdated(selectedSubmission.uid, nextSync)
@@ -291,8 +306,9 @@ export function TeacherPanel({ user, workspaceToken, authBusy, onSignIn }: Teach
       {/* Google Classroom Publisher & Linked Assignments */}
       <ClassroomPublisherCard
         workspaceToken={workspaceToken}
-        authBusy={authBusy}
-        onConnectWorkspace={onSignIn}
+        authBusy={workspaceBusy}
+        classroomConnectError={classroomConnectError}
+        onConnectWorkspace={onConnectClassroom}
         assignments={assignments}
         onAssignmentsChange={setAssignments}
       />

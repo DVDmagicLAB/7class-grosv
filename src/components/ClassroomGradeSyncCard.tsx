@@ -3,6 +3,7 @@ import {
   CheckCircle2,
   ExternalLink,
   GraduationCap,
+  Info,
   RefreshCw,
   Send,
   ShieldAlert,
@@ -13,7 +14,10 @@ import {
   pushDraftGradeToClassroom,
   type ClassroomStudentSubmissionSummary,
 } from '../services/classroomApi';
-import { clearWorkspaceAccessToken } from '../services/firebase';
+import {
+  clearWorkspaceAccessToken,
+  type ClassroomAuthErrorInfo,
+} from '../services/firebase';
 import { saveTeacherClassroomSync } from '../services/firestoreRepo';
 import type {
   ClassroomAssignmentRecord,
@@ -30,6 +34,7 @@ interface ClassroomGradeSyncCardProps {
   onBeforeSyncSave?: () => Promise<boolean>;
   workspaceToken: string | null;
   authBusy: boolean;
+  classroomConnectError?: ClassroomAuthErrorInfo | null;
   onConnectWorkspace: () => void;
   assignments: ClassroomAssignmentRecord[];
   onSyncUpdated: (nextSync: ClassroomSyncInfo) => void;
@@ -50,6 +55,7 @@ export function ClassroomGradeSyncCard({
   onBeforeSyncSave,
   workspaceToken,
   authBusy,
+  classroomConnectError = null,
   onConnectWorkspace,
   assignments,
   onSyncUpdated,
@@ -241,6 +247,23 @@ export function ClassroomGradeSyncCard({
         </div>
       )}
 
+      {classroomConnectError && !workspaceToken && (
+        <div
+          className={`p-3.5 rounded-lg border flex items-start gap-2 text-xs sm:text-sm ${
+            classroomConnectError.isPolicyEnforced || classroomConnectError.isCancelled
+              ? 'bg-amber-50/80 dark:bg-amber-950/25 border-amber-200 dark:border-amber-900/60 text-amber-950 dark:text-amber-200'
+              : 'bg-red-50 dark:bg-red-950/30 border-red-200 dark:border-red-900/60 text-red-700 dark:text-red-300'
+          }`}
+        >
+          {classroomConnectError.isPolicyEnforced || classroomConnectError.isCancelled ? (
+            <Info className="w-4 h-4 shrink-0 mt-0.5 text-amber-700 dark:text-[#E0A83B]" />
+          ) : (
+            <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5" />
+          )}
+          <span>{classroomConnectError.message}</span>
+        </div>
+      )}
+
       {syncError && (
         <div className="p-3 rounded-lg bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900/60 flex items-start gap-2 text-xs sm:text-sm text-red-700 dark:text-red-300">
           <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5" />
@@ -251,11 +274,12 @@ export function ClassroomGradeSyncCard({
       {!workspaceToken ? (
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-lg bg-[#F8FAFC] dark:bg-[#0E1116] border border-slate-200 dark:border-[#2B3440]">
           <span className="text-xs sm:text-sm text-slate-600 dark:text-[#9CA3AF]">
-            Підключіть доступ до Google Classroom, щоб надіслати чернетку оцінки ({finalGrade} / 12) цьому учневі.
+            Підключіть доступ учителя до Google Classroom, щоб надіслати чернетку оцінки ({finalGrade} / 12) цьому учневі.
           </span>
           <GoogleSignInButton
             label="Підключити Google Classroom"
             busy={authBusy}
+            busyLabel="Підключення…"
             onClick={onConnectWorkspace}
           />
         </div>

@@ -5,6 +5,7 @@ import {
   Copy,
   ExternalLink,
   GraduationCap,
+  Info,
   RefreshCw,
   Send,
   ShieldAlert,
@@ -16,7 +17,10 @@ import {
   publishDiagnosticAssignment,
   type ClassroomCourse,
 } from '../services/classroomApi';
-import { clearWorkspaceAccessToken } from '../services/firebase';
+import {
+  clearWorkspaceAccessToken,
+  type ClassroomAuthErrorInfo,
+} from '../services/firebase';
 import {
   deleteClassroomAssignmentRecord,
   saveClassroomAssignmentRecord,
@@ -28,6 +32,7 @@ import { GoogleSignInButton } from './GoogleSignInButton';
 interface ClassroomPublisherCardProps {
   workspaceToken: string | null;
   authBusy: boolean;
+  classroomConnectError?: ClassroomAuthErrorInfo | null;
   onConnectWorkspace: () => void;
   assignments: ClassroomAssignmentRecord[];
   onAssignmentsChange: (next: ClassroomAssignmentRecord[]) => void;
@@ -40,6 +45,7 @@ const DEFAULT_ASSIGNMENT_DESCRIPTION =
 export function ClassroomPublisherCard({
   workspaceToken,
   authBusy,
+  classroomConnectError = null,
   onConnectWorkspace,
   assignments,
   onAssignmentsChange,
@@ -196,6 +202,38 @@ export function ClassroomPublisherCard({
         </div>
       )}
 
+      {classroomConnectError && !workspaceToken && (
+        <div
+          className={`p-4 rounded-xl border space-y-2.5 text-xs sm:text-sm ${
+            classroomConnectError.isPolicyEnforced || classroomConnectError.isCancelled
+              ? 'bg-amber-50/80 dark:bg-amber-950/25 border-amber-200 dark:border-amber-900/60 text-amber-950 dark:text-amber-200'
+              : 'bg-red-50 dark:bg-red-950/30 border-red-200 dark:border-red-900/60 text-red-700 dark:text-red-300'
+          }`}
+        >
+          <div className="flex items-start gap-2.5">
+            {classroomConnectError.isPolicyEnforced || classroomConnectError.isCancelled ? (
+              <Info className="w-4 h-4 shrink-0 mt-0.5 text-amber-700 dark:text-[#E0A83B]" />
+            ) : (
+              <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5" />
+            )}
+            <p className="leading-relaxed font-medium">{classroomConnectError.message}</p>
+          </div>
+          {(classroomConnectError.isPolicyEnforced || classroomConnectError.isCancelled) && (
+            <ul className="list-disc pl-8 space-y-1 text-xs opacity-95">
+              <li>
+                Хмарний журнал робіт, оцінювання за рубрикою, аналітика § 1–7, експорт відомості (.csv) та друк A4 працюють повністю без Classroom API.
+              </li>
+              <li>
+                Для шкільного Google Workspace: адміністратор домену може додати цей застосунок до списку довірених у консолі Google Admin.
+              </li>
+              <li>
+                Якщо в акаунті ввімкнено Додатковий захист Google: для прямої синхронізації з Classroom можна використати звичайний акаунт @gmail.com, доданий співвикладачем курсу.
+              </li>
+            </ul>
+          )}
+        </div>
+      )}
+
       {apiError && (
         <div className="p-3.5 rounded-lg bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900/60 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-sm text-red-700 dark:text-red-300">
           <div className="flex items-start gap-2">
@@ -217,16 +255,17 @@ export function ClassroomPublisherCard({
         <div className="p-4 sm:p-5 rounded-xl bg-[#F8FAFC] dark:bg-[#0E1116] border border-slate-200 dark:border-[#2B3440] flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="space-y-1">
             <h3 className="text-sm font-semibold text-[#0F172A] dark:text-[#F3F4F6]">
-              Підключіть доступ до Google Classroom і Google Drive
+              Підключіть доступ учителя до Google Classroom і Google Drive
             </h3>
             <p className="text-xs sm:text-sm text-slate-600 dark:text-[#9CA3AF]">
-              Після підтвердження відкриється список ваших активних курсів для публікації завдання та синхронізації чернеток оцінок (1–12).
+              Запитуються 5 учительських прав (курси, завдання, список класу та файли протоколів). Після підтвердження відкриється список ваших активних курсів.
             </p>
           </div>
           <div className="shrink-0">
             <GoogleSignInButton
               label="Підключити Google Classroom"
               busy={authBusy}
+              busyLabel="Підключення…"
               onClick={onConnectWorkspace}
             />
           </div>

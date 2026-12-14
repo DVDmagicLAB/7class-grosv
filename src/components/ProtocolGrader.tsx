@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, CheckCircle2, Download, Printer, Save, Trash2 } from 'lucide-react';
 import { Q12_DATA, RUBRIC_DESCRIPTORS } from '../data/examData';
 import { LICENSE_INFO } from '../data/licenseInfo';
+import type { ClassroomAuthErrorInfo } from '../services/firebase';
 import type {
   ClassroomAssignmentRecord,
   ClassroomSyncInfo,
@@ -30,6 +31,7 @@ interface ProtocolGraderProps {
   saveFeedback: string | null;
   workspaceToken?: string | null;
   authBusy?: boolean;
+  classroomConnectError?: ClassroomAuthErrorInfo | null;
   onConnectWorkspace?: () => void;
   classroomAssignments?: ClassroomAssignmentRecord[];
   onClassroomSyncUpdated?: (nextSync: ClassroomSyncInfo) => void;
@@ -44,6 +46,7 @@ export function ProtocolGrader({
   saveFeedback,
   workspaceToken = null,
   authBusy = false,
+  classroomConnectError = null,
   onConnectWorkspace,
   classroomAssignments = [],
   onClassroomSyncUpdated,
@@ -197,6 +200,7 @@ export function ProtocolGrader({
           }}
           workspaceToken={workspaceToken}
           authBusy={authBusy}
+          classroomConnectError={classroomConnectError}
           onConnectWorkspace={onConnectWorkspace}
           assignments={classroomAssignments}
           onSyncUpdated={onClassroomSyncUpdated}

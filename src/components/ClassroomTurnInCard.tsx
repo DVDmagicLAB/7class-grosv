@@ -2,8 +2,10 @@ import { useEffect, useMemo, useState } from 'react';
 import type { User } from 'firebase/auth';
 import {
   CheckCircle2,
+  Download,
   ExternalLink,
   GraduationCap,
+  Info,
   Send,
   ShieldAlert,
 } from 'lucide-react';
@@ -13,7 +15,10 @@ import {
   turnInStudentProtocol,
   type ClassroomCourse,
 } from '../services/classroomApi';
-import { clearWorkspaceAccessToken } from '../services/firebase';
+import {
+  clearWorkspaceAccessToken,
+  type ClassroomAuthErrorInfo,
+} from '../services/firebase';
 import { attachStudentClassroomSync } from '../services/firestoreRepo';
 import type {
   ClassroomAssignmentRecord,
@@ -29,7 +34,9 @@ interface ClassroomTurnInCardProps {
   user: User | null;
   workspaceToken: string | null;
   authBusy: boolean;
+  classroomConnectError?: ClassroomAuthErrorInfo | null;
   onConnectWorkspace: () => void;
+  onDownloadJson?: () => void;
   classroomContext: { courseId: string | null; workId: string | null };
   publishedAssignments: ClassroomAssignmentRecord[];
   onTurnedIn: (sync: ClassroomSyncInfo) => void;
@@ -40,7 +47,9 @@ export function ClassroomTurnInCard({
   user,
   workspaceToken,
   authBusy,
+  classroomConnectError = null,
   onConnectWorkspace,
+  onDownloadJson,
   classroomContext,
   publishedAssignments,
   onTurnedIn,
@@ -116,6 +125,7 @@ export function ClassroomTurnInCard({
         courseName: fromRegistry.courseName,
         courseWorkId: fromRegistry.courseWorkId,
         courseWorkTitle: fromRegistry.title,
+        alternateLink: fromRegistry.alternateLink || '',
       };
     }
     if (classroomContext.courseId && classroomContext.workId) {
@@ -124,6 +134,7 @@ export function ClassroomTurnInCard({
         courseName: 'Курс Google Classroom',
         courseWorkId: classroomContext.workId,
         courseWorkTitle: 'Діагностична семестрова робота за І семестр (§ 1–7)',
+        alternateLink: '',
       };
     }
     return null;
@@ -250,6 +261,58 @@ export function ClassroomTurnInCard({
         </div>
       </div>
 
+      {classroomConnectError && !workspaceToken && (
+        <div
+          className={`p-4 rounded-xl border space-y-3 text-xs sm:text-sm ${
+            classroomConnectError.isPolicyEnforced || classroomConnectError.isCancelled
+              ? 'bg-amber-50/80 dark:bg-amber-950/25 border-amber-200 dark:border-amber-900/60 text-amber-950 dark:text-amber-200'
+              : 'bg-red-50 dark:bg-red-950/30 border-red-200 dark:border-red-900/60 text-red-700 dark:text-red-300'
+          }`}
+        >
+          <div className="flex items-start gap-2.5">
+            {classroomConnectError.isPolicyEnforced || classroomConnectError.isCancelled ? (
+              <Info className="w-4 h-4 shrink-0 mt-0.5 text-amber-700 dark:text-[#E0A83B]" />
+            ) : (
+              <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5" />
+            )}
+            <div className="space-y-1">
+              {submission.source === 'cloud' && (
+                <p className="font-semibold">
+                  Не хвилюйтеся — вашу роботу вже надійно збережено в хмарному журналі вчителя.
+                </p>
+              )}
+              <p className="leading-relaxed">{classroomConnectError.message}</p>
+            </div>
+          </div>
+
+          {(onDownloadJson || resolvedTarget?.alternateLink) && (
+            <div className="flex flex-wrap items-center gap-2.5 pt-1 pl-6">
+              {onDownloadJson && (
+                <button
+                  type="button"
+                  onClick={onDownloadJson}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg bg-[#1E3A8A] hover:bg-[#172D6B] text-white dark:bg-[#E0A83B] dark:hover:bg-[#F0B94E] dark:text-[#0E121A] transition-colors"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  Завантажити протокол (.json)
+                </button>
+              )}
+              {resolvedTarget?.alternateLink && (
+                <a
+                  href={resolvedTarget.alternateLink}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg border border-amber-300 dark:border-amber-800 bg-white dark:bg-[#161B22] text-amber-900 dark:text-amber-200 hover:bg-amber-50 dark:hover:bg-amber-950/40"
+                >
+                  Відкрити завдання у Classroom
+                  <ExternalLink className="w-3.5 h-3.5" />
+                </a>
+              )}
+            </div>
+          )}
+        </div>
+      )}
+
       {apiError && (
         <div className="p-3 rounded-lg bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900/60 flex items-start gap-2 text-xs sm:text-sm text-red-700 dark:text-red-300">
           <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5" />
@@ -258,17 +321,23 @@ export function ClassroomTurnInCard({
       )}
 
       {!user || !workspaceToken ? (
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
-          <span className="text-xs text-slate-600 dark:text-[#9CA3AF]">
-            Підключіть ваш обліковий запис Google (з яким ви приєднані до курсу в Classroom), щоб здати роботу в один клік.
-          </span>
-          <div className="shrink-0">
-            <GoogleSignInButton
-              label={user ? 'Підключити Google Classroom і Drive' : 'Увійти через Google для Classroom'}
-              busy={authBusy}
-              onClick={onConnectWorkspace}
-            />
+        <div className="space-y-2.5 pt-1">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <span className="text-xs text-slate-600 dark:text-[#9CA3AF]">
+              Підключіть Google Classroom (запитуються лише 3 учнівські права: курси, власна здача та файл протоколу), щоб здати роботу в один клік.
+            </span>
+            <div className="shrink-0">
+              <GoogleSignInButton
+                label="Підключити Google Classroom"
+                busy={authBusy}
+                busyLabel="Підключення…"
+                onClick={onConnectWorkspace}
+              />
+            </div>
           </div>
+          <p className="text-[11px] text-slate-500 dark:text-[#9CA3AF]">
+            Для дитячих акаунтів Family Link Google може обмежувати пряме підключення — у такому разі достатньо зберегти протокол (.json) кнопкою нижче.
+          </p>
         </div>
       ) : !resolvedTarget ? (
         <p className="text-xs sm:text-sm text-slate-600 dark:text-[#9CA3AF]">
