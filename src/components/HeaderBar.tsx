@@ -46,33 +46,33 @@ export function HeaderBar({
   return (
     <div className="no-print">
       {/* 3-Zone Top Bar Contract: single row, zero overflow on 390px */}
-      <header className="sticky top-0 z-40 bg-white/95 dark:bg-[#161B22]/95 backdrop-blur-sm border-b border-slate-200 dark:border-[#2B3440]">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-4 sm:gap-8">
-          {/* Zone 1: Brand wordmark (single text element) */}
+      <header className="sticky top-0 z-40 bg-[#FAF7F1]/92 dark:bg-[#0E121A]/92 backdrop-blur-md border-b border-[#E5DFD3] dark:border-[#263145]">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-15 flex items-center justify-between gap-4 sm:gap-8">
+          {/* Zone 1: Single-element editorial brand wordmark */}
           <button
             type="button"
             onClick={() => onTabChange('student')}
-            className="font-display font-bold text-base sm:text-lg tracking-tight text-[#0F172A] dark:text-[#F3F4F6] whitespace-nowrap shrink-0 text-left"
+            className="font-editorial font-bold text-lg sm:text-[1.25rem] tracking-tight text-[#141B29] dark:text-[#F3F0E8] whitespace-nowrap shrink-0 text-left hover:text-[#1E3A8A] dark:hover:text-[#E0A83B] transition-colors"
           >
             <span className="sm:hidden">{LICENSE_INFO.shortAppName}</span>
             <span className="hidden sm:inline">{LICENSE_INFO.appName}</span>
           </button>
 
           {/* Zone 2: Clean typographic navigation links */}
-          <nav aria-label="Основна навігація" className="flex items-center gap-4 sm:gap-7">
+          <nav aria-label="Основна навігація" className="flex items-center gap-5 sm:gap-8">
             <button
               type="button"
               onClick={() => onTabChange('student')}
               className={`relative py-4 text-sm font-semibold whitespace-nowrap shrink-0 transition-colors ${
                 activeTab === 'student'
-                  ? 'text-[#4338CA] dark:text-[#E0A83B]'
-                  : 'text-slate-600 dark:text-[#9CA3AF] hover:text-[#0F172A] dark:hover:text-[#F3F4F6]'
+                  ? 'text-[#1E3A8A] dark:text-[#E0A83B]'
+                  : 'text-[#525C6E] dark:text-[#9CA3AF] hover:text-[#141B29] dark:hover:text-[#F3F0E8]'
               }`}
             >
               <span className="sm:hidden">Учень</span>
               <span className="hidden sm:inline">Діагностика учня</span>
               {activeTab === 'student' && (
-                <span className="absolute inset-x-0 bottom-0 h-0.5 bg-[#4338CA] dark:bg-[#E0A83B]" />
+                <span className="absolute inset-x-0 bottom-0 h-0.5 bg-[#1E3A8A] dark:bg-[#E0A83B]" />
               )}
             </button>
 
@@ -82,14 +82,14 @@ export function HeaderBar({
                 onClick={() => onTabChange('teacher')}
                 className={`relative py-4 text-sm font-semibold whitespace-nowrap shrink-0 transition-colors ${
                   activeTab === 'teacher'
-                    ? 'text-[#4338CA] dark:text-[#E0A83B]'
-                    : 'text-slate-600 dark:text-[#9CA3AF] hover:text-[#0F172A] dark:hover:text-[#F3F4F6]'
+                    ? 'text-[#1E3A8A] dark:text-[#E0A83B]'
+                    : 'text-[#525C6E] dark:text-[#9CA3AF] hover:text-[#141B29] dark:hover:text-[#F3F0E8]'
                 }`}
               >
                 <span className="sm:hidden">Вчитель</span>
                 <span className="hidden sm:inline">Панель вчителя</span>
                 {activeTab === 'teacher' && (
-                  <span className="absolute inset-x-0 bottom-0 h-0.5 bg-[#4338CA] dark:bg-[#E0A83B]" />
+                  <span className="absolute inset-x-0 bottom-0 h-0.5 bg-[#1E3A8A] dark:bg-[#E0A83B]" />
                 )}
               </button>
             )}
@@ -103,7 +103,7 @@ export function HeaderBar({
                 onClick={onSignOut}
                 disabled={authBusy}
                 title={user.displayName || 'Вийти з акаунта'}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs sm:text-sm font-semibold rounded-lg border border-slate-200 dark:border-[#2B3440] text-slate-700 dark:text-[#F3F4F6] hover:bg-slate-50 dark:hover:bg-[#1C232D] transition-colors whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs sm:text-sm font-semibold rounded-lg border border-[#DCD4C6] dark:border-[#2B374C] bg-white/80 dark:bg-[#151B26] text-[#141B29] dark:text-[#F3F0E8] hover:border-[#1E3A8A] dark:hover:border-[#E0A83B] transition-colors whitespace-nowrap shrink-0"
               >
                 <LogOut className="w-3.5 h-3.5" />
                 <span>Вийти</span>
@@ -113,7 +113,7 @@ export function HeaderBar({
                 type="button"
                 onClick={onSignIn}
                 disabled={authBusy}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs sm:text-sm font-semibold rounded-lg bg-[#4338CA] hover:bg-[#3730A3] text-white dark:bg-[#E0A83B] dark:hover:bg-[#F0B94E] dark:text-[#0E1116] transition-colors whitespace-nowrap shrink-0 disabled:opacity-60"
+                className="inline-flex items-center gap-1.5 px-4 py-1.5 text-xs sm:text-sm font-semibold rounded-lg bg-[#1E3A8A] hover:bg-[#172E6E] text-white dark:bg-[#E0A83B] dark:hover:bg-[#EBB64C] dark:text-[#0E121A] transition-colors whitespace-nowrap shrink-0 disabled:opacity-60"
               >
                 <LogIn className="w-3.5 h-3.5" />
                 <span>{authBusy ? 'Вхід…' : 'Увійти'}</span>
@@ -124,7 +124,7 @@ export function HeaderBar({
       </header>
 
       {/* Sub-header Utility Strip: 4-step student route + Light/Dark theme switch */}
-      <div className="bg-[#F8FAFC] dark:bg-[#12161D] border-b border-slate-200/90 dark:border-[#2B3440]">
+      <div className="bg-[#F3EFE6]/85 dark:bg-[#141A26] border-b border-[#E5DFD3] dark:border-[#263145]">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 py-2.5 flex items-center justify-between gap-4 flex-wrap">
           {activeTab === 'student' ? (
             <ol className="flex items-center gap-1.5 sm:gap-3 text-xs sm:text-sm overflow-x-auto">
@@ -139,7 +139,7 @@ export function HeaderBar({
                 return (
                   <li key={st.id} className="flex items-center gap-1.5 sm:gap-3 whitespace-nowrap shrink-0">
                     {idx > 0 && (
-                      <span aria-hidden="true" className="text-slate-300 dark:text-[#3A4554]">
+                      <span aria-hidden="true" className="text-[#C9BFA9] dark:text-[#3A475E]">
                         /
                       </span>
                     )}
@@ -149,16 +149,25 @@ export function HeaderBar({
                       onClick={() => isClickable && onSelectStep(st.id)}
                       className={`inline-flex items-center gap-1.5 py-0.5 font-medium transition-colors ${
                         isActive
-                          ? 'text-[#4338CA] dark:text-[#E0A83B] font-semibold'
+                          ? 'text-[#1E3A8A] dark:text-[#E0A83B] font-semibold'
                           : isClickable
-                            ? 'text-slate-600 dark:text-[#9CA3AF] hover:text-[#0F172A] dark:hover:text-[#F3F4F6]'
-                            : 'text-slate-400 dark:text-slate-500 cursor-default'
+                            ? 'text-[#525C6E] dark:text-[#9CA3AF] hover:text-[#141B29] dark:hover:text-[#F3F0E8]'
+                            : 'text-[#9A9488] dark:text-slate-500 cursor-default'
                       }`}
                     >
-                      <span className="font-mono tabular-nums text-xs">{st.num}.</span>
+                      <span
+                        className={`font-mono tabular-nums text-xs ${
+                          isActive ? 'text-[#B8860B] dark:text-[#E0A83B]' : ''
+                        }`}
+                      >
+                        {st.num}.
+                      </span>
                       <span>{st.label}</span>
                       {isLockedTheory && (
-                        <Lock className="w-3 h-3 text-amber-600 dark:text-[#E0A83B]" aria-label="Зачинено під час тесту" />
+                        <Lock
+                          className="w-3 h-3 text-[#B8860B] dark:text-[#E0A83B]"
+                          aria-label="Зачинено під час тесту"
+                        />
                       )}
                     </button>
                   </li>
@@ -166,7 +175,7 @@ export function HeaderBar({
               })}
             </ol>
           ) : (
-            <div className="text-xs sm:text-sm text-slate-600 dark:text-[#9CA3AF] font-medium">
+            <div className="text-xs sm:text-sm text-[#525C6E] dark:text-[#9CA3AF] font-medium">
               Кабінет перевірки та протоколів оцінювання · {LICENSE_INFO.semesterLabel}
             </div>
           )}
@@ -175,18 +184,18 @@ export function HeaderBar({
           <div
             role="group"
             aria-label="Перемикач теми оформлення"
-            className="inline-flex items-center p-0.5 rounded-lg bg-slate-200/75 dark:bg-[#1C232D] border border-slate-200 dark:border-[#2B3440] shrink-0"
+            className="inline-flex items-center p-0.5 rounded-lg bg-[#E9E2D4] dark:bg-[#1C2433] border border-[#DDD4C4] dark:border-[#2B374C] shrink-0"
           >
             <button
               type="button"
               onClick={() => onThemeChange('light')}
               className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold rounded-md transition-colors whitespace-nowrap ${
                 theme === 'light'
-                  ? 'bg-white text-[#0F172A] shadow-xs'
-                  : 'text-slate-600 dark:text-[#9CA3AF] hover:text-[#0F172A] dark:hover:text-[#F3F4F6]'
+                  ? 'bg-white text-[#141B29] shadow-xs'
+                  : 'text-[#525C6E] dark:text-[#9CA3AF] hover:text-[#141B29] dark:hover:text-[#F3F0E8]'
               }`}
             >
-              <Sun className="w-3.5 h-3.5" />
+              <Sun className="w-3.5 h-3.5 text-[#B8860B]" />
               <span>Світла</span>
             </button>
             <button
@@ -194,8 +203,8 @@ export function HeaderBar({
               onClick={() => onThemeChange('dark')}
               className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold rounded-md transition-colors whitespace-nowrap ${
                 theme === 'dark'
-                  ? 'bg-[#2B3440] text-[#E0A83B]'
-                  : 'text-slate-600 dark:text-[#9CA3AF] hover:text-[#0F172A] dark:hover:text-[#F3F4F6]'
+                  ? 'bg-[#283347] text-[#E0A83B]'
+                  : 'text-[#525C6E] dark:text-[#9CA3AF] hover:text-[#141B29] dark:hover:text-[#F3F0E8]'
               }`}
             >
               <Moon className="w-3.5 h-3.5" />

@@ -515,7 +515,7 @@ export default function App() {
   const examLocked = studentStep === 'exam' || studentStep === 'pledge';
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F6F7FB] text-[#0F172A] dark:bg-[#0E1116] dark:text-[#F3F4F6]">
+    <div className="min-h-screen flex flex-col bg-[#FAF7F1] text-[#141B29] dark:bg-[#0E121A] dark:text-[#F3F0E8]">
       <HeaderBar
         activeTab={activeTab}
         onTabChange={(tab) => {
@@ -648,8 +648,8 @@ export default function App() {
       </main>
 
       {/* Quiet copyright footer without exposed admin email */}
-      <footer className="no-print border-t border-slate-200 dark:border-[#2B3440] bg-white dark:bg-[#161B22]">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500 dark:text-[#9CA3AF]">
+      <footer className="no-print border-t border-[#E5DFD3] dark:border-[#263145] bg-[#F3EFE6]/70 dark:bg-[#131823]">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-[#5A6475] dark:text-[#9CA3AF]">
           <span>{LICENSE_INFO.shortFooterNotice}</span>
           <span>Громадянська освіта · 7 клас · І семестр (§ 1–7)</span>
         </div>
