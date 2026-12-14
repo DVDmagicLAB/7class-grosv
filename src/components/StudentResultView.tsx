@@ -1,11 +1,8 @@
 import { useMemo, useState } from 'react';
-import type { User } from 'firebase/auth';
 import { BookOpen, Check, Copy, Download, Printer } from 'lucide-react';
 import { LICENSE_INFO } from '../data/licenseInfo';
-import type { ClassroomAuthErrorInfo } from '../services/firebase';
 import type {
   ClassroomAssignmentRecord,
-  ClassroomSyncInfo,
   SubmissionRecord,
 } from '../types/exam';
 import {
@@ -18,14 +15,8 @@ import { ClassroomTurnInCard } from './ClassroomTurnInCard';
 interface StudentResultViewProps {
   submission: SubmissionRecord;
   isAutonomous: boolean;
-  user: User | null;
-  workspaceToken: string | null;
-  authBusy: boolean;
-  classroomConnectError?: ClassroomAuthErrorInfo | null;
-  onConnectWorkspace: () => void;
   classroomContext: { courseId: string | null; workId: string | null };
   publishedAssignments: ClassroomAssignmentRecord[];
-  onTurnedInClassroom: (sync: ClassroomSyncInfo) => void;
   onDownloadJson: () => void;
   onOpenTheory: () => void;
 }
@@ -33,14 +24,8 @@ interface StudentResultViewProps {
 export function StudentResultView({
   submission,
   isAutonomous,
-  user,
-  workspaceToken,
-  authBusy,
-  classroomConnectError = null,
-  onConnectWorkspace,
   classroomContext,
   publishedAssignments,
-  onTurnedInClassroom,
   onDownloadJson,
   onOpenTheory,
 }: StudentResultViewProps) {
@@ -134,18 +119,13 @@ export function StudentResultView({
           </div>
         )}
 
-        {/* Google Classroom Automatic JSON Turn-In */}
+        {/* Zero-OAuth Google Classroom Protocol Turn-In */}
         <ClassroomTurnInCard
           submission={submission}
-          user={user}
-          workspaceToken={workspaceToken}
-          authBusy={authBusy}
-          classroomConnectError={classroomConnectError}
-          onConnectWorkspace={onConnectWorkspace}
+          isAutonomous={isAutonomous}
           onDownloadJson={onDownloadJson}
           classroomContext={classroomContext}
           publishedAssignments={publishedAssignments}
-          onTurnedIn={onTurnedInClassroom}
         />
 
         {/* Auto-check breakdown table (keys hidden from students by default) */}

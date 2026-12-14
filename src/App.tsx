@@ -16,14 +16,9 @@ import {
 import { LICENSE_INFO, isTeacherAdminEmail } from './data/licenseInfo';
 import {
   auth,
-  classifyClassroomAuthError,
-  connectWorkspaceRole,
   describeFirestoreError,
   signInWithGoogle,
   signOutUser,
-  subscribeWorkspaceAuth,
-  type ClassroomAuthErrorInfo,
-  type WorkspaceAuthState,
 } from './services/firebase';
 import {
   createStudentSubmission,
@@ -34,7 +29,6 @@ import {
 } from './services/firestoreRepo';
 import type {
   ClassroomAssignmentRecord,
-  ClassroomSyncInfo,
   ExamAnswers,
   ExamDraftState,
   IntegrityMetrics,
@@ -114,19 +108,8 @@ export default function App() {
   const [fontScale, setFontScale] = useState<SheetFontScale>(readInitialScale);
   const [activeTab, setActiveTab] = useState<TopTab>('student');
 
-  // Auth & in-memory role-scoped Workspace token state
+  // Auth state (basic Google Sign-In only — zero Classroom OAuth scopes)
   const [user, setUser] = useState<User | null>(null);
-  const [workspaceAuth, setWorkspaceAuth] = useState<WorkspaceAuthState>({
-    token: null,
-    role: null,
-  });
-  const [workspaceBusy, setWorkspaceBusy] = useState(false);
-  const [studentClassroomError, setStudentClassroomError] = useState<ClassroomAuthErrorInfo | null>(
-    null,
-  );
-  const [teacherClassroomError, setTeacherClassroomError] = useState<ClassroomAuthErrorInfo | null>(
-    null,
-  );
   const [publishedAssignments, setPublishedAssignments] = useState<ClassroomAssignmentRecord[]>([]);
   const [authReady, setAuthReady] = useState(false);
   const [authBusy, setAuthBusy] = useState(false);
@@ -188,11 +171,6 @@ export default function App() {
   }, [fontScale]);
 
   const ownerDraftKey = `${DRAFT_PREFIX}${user?.uid || 'autonomous'}`;
-
-  // Subscribe to in-memory role-scoped Google Workspace OAuth token
-  useEffect(() => {
-    return subscribeWorkspaceAuth(setWorkspaceAuth);
-  }, []);
 
   // Subscribe to Firebase Auth & hydrate student profile / existing submission
   useEffect(() => {
@@ -357,36 +335,10 @@ export default function App() {
     }
   };
 
-  const handleConnectStudentClassroom = async () => {
-    setWorkspaceBusy(true);
-    setStudentClassroomError(null);
-    try {
-      await connectWorkspaceRole('student');
-    } catch (err) {
-      setStudentClassroomError(classifyClassroomAuthError(err, 'student'));
-    } finally {
-      setWorkspaceBusy(false);
-    }
-  };
-
-  const handleConnectTeacherClassroom = async () => {
-    setWorkspaceBusy(true);
-    setTeacherClassroomError(null);
-    try {
-      await connectWorkspaceRole('teacher');
-    } catch (err) {
-      setTeacherClassroomError(classifyClassroomAuthError(err, 'teacher'));
-    } finally {
-      setWorkspaceBusy(false);
-    }
-  };
-
   const handleSignOut = async () => {
     setAuthBusy(true);
     try {
       await signOutUser();
-      setStudentClassroomError(null);
-      setTeacherClassroomError(null);
       setStudentStep('profile');
       setSubmission(null);
       setActiveTab('student');
@@ -586,12 +538,8 @@ export default function App() {
         ) : activeTab === 'teacher' && canAccessTeacherTab ? (
           <TeacherPanel
             user={user}
-            workspaceToken={workspaceAuth.role === 'teacher' ? workspaceAuth.token : null}
             authBusy={authBusy}
-            workspaceBusy={workspaceBusy}
-            classroomConnectError={teacherClassroomError}
             onSignIn={handleSignIn}
-            onConnectClassroom={handleConnectTeacherClassroom}
           />
         ) : !authReady ? (
           <div className="py-16 text-center text-sm text-slate-500 dark:text-[#9CA3AF]">
@@ -672,16 +620,8 @@ export default function App() {
           <StudentResultView
             submission={submission}
             isAutonomous={!user || autonomousMode}
-            user={user}
-            workspaceToken={workspaceAuth.role === 'student' ? workspaceAuth.token : null}
-            authBusy={workspaceBusy}
-            classroomConnectError={studentClassroomError}
-            onConnectWorkspace={handleConnectStudentClassroom}
             classroomContext={classroomContext}
             publishedAssignments={publishedAssignments}
-            onTurnedInClassroom={(sync: ClassroomSyncInfo) =>
-              setSubmission((prev) => (prev ? { ...prev, classroomSync: sync } : prev))
-            }
             onDownloadJson={() => triggerJsonDownload(submission)}
             onOpenTheory={() => {
               setStudentStep('theory');

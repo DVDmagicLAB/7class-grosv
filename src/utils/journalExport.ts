@@ -133,6 +133,71 @@ export function downloadJournalCsv(submissions: SubmissionRecord[], label = 'jou
   URL.revokeObjectURL(url);
 }
 
+function escapeTsvCell(raw: string | number | null | undefined): string {
+  const str = raw === null || raw === undefined ? '' : String(raw);
+  const formulaSafe = /^[=+\-@]/.test(str) ? `'${str}` : str;
+  return formulaSafe.replace(/[\t\r\n]+/g, ' ').trim();
+}
+
+/**
+ * Build a tab-separated (TSV) table ready for instant Ctrl+V paste into
+ * Google Sheets or an electronic gradebook alongside Google Classroom.
+ */
+export function buildSheetsTsv(submissions: SubmissionRecord[]): string {
+  const headers = [
+    'ПІБ',
+    'Клас',
+    'Автобал (із 7)',
+    'Рубрика (із 5)',
+    'Оцінка (1–12)',
+    'Рівень досягнень',
+    'Статус',
+    'Коментар учителя',
+  ];
+
+  const rows = submissions.map((sub) =>
+    [
+      sub.fullName,
+      sub.className,
+      fmtUaDecimal(sub.autoScore),
+      fmtUaDecimal(sub.manualScore),
+      sub.status === 'graded' ? sub.finalGrade : '',
+      sub.status === 'graded' ? sub.achievementLevel : 'Очікує рубрики',
+      sub.status === 'graded' ? 'Перевірено' : 'Очікує перевірки',
+      sub.teacherComment || '',
+    ]
+      .map(escapeTsvCell)
+      .join('\t'),
+  );
+
+  return [headers.join('\t'), ...rows].join('\n');
+}
+
+/**
+ * Build a concise Ukrainian grade & teacher feedback snippet ready to paste
+ * into Google Classroom's private comment field for a student.
+ */
+export function buildClassroomFeedbackSnippet(params: {
+  fullName: string;
+  className: string;
+  autoScore: number;
+  manualScore: number;
+  finalGrade: number;
+  achievementLevel: string;
+  teacherComment: string;
+}): string {
+  const lines = [
+    `Діагностична семестрова робота (І семестр, § 1–7) — ${params.fullName} (${params.className})`,
+    `Оцінка: ${params.finalGrade} / 12 (${params.achievementLevel})`,
+    `Автоперевірка: ${params.autoScore.toFixed(2)} / 7,00 · Відкриті завдання: ${params.manualScore.toFixed(2)} / 5,00`,
+  ];
+  const cleanComment = params.teacherComment.trim();
+  if (cleanComment) {
+    lines.push(`Коментар учителя: ${cleanComment}`);
+  }
+  return lines.join('\n');
+}
+
 /**
  * Aggregate class-wide diagnostic analytics across § 1–7 and ГР1–ГР3
  * for Teacher Panel II-semester planning.

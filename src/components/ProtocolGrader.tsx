@@ -2,10 +2,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, CheckCircle2, Download, Printer, Save, Trash2 } from 'lucide-react';
 import { Q12_DATA, RUBRIC_DESCRIPTORS } from '../data/examData';
 import { LICENSE_INFO } from '../data/licenseInfo';
-import type { ClassroomAuthErrorInfo } from '../services/firebase';
 import type {
   ClassroomAssignmentRecord,
-  ClassroomSyncInfo,
   RubricScores,
   SubmissionRecord,
 } from '../types/exam';
@@ -29,12 +27,7 @@ interface ProtocolGraderProps {
   onDeleteSubmission?: () => Promise<void>;
   saving: boolean;
   saveFeedback: string | null;
-  workspaceToken?: string | null;
-  authBusy?: boolean;
-  classroomConnectError?: ClassroomAuthErrorInfo | null;
-  onConnectWorkspace?: () => void;
   classroomAssignments?: ClassroomAssignmentRecord[];
-  onClassroomSyncUpdated?: (nextSync: ClassroomSyncInfo) => void;
 }
 
 export function ProtocolGrader({
@@ -44,12 +37,7 @@ export function ProtocolGrader({
   onDeleteSubmission,
   saving,
   saveFeedback,
-  workspaceToken = null,
-  authBusy = false,
-  classroomConnectError = null,
-  onConnectWorkspace,
   classroomAssignments = [],
-  onClassroomSyncUpdated,
 }: ProtocolGraderProps) {
   const [rubric, setRubric] = useState<RubricScores>(submission.rubric);
   const [comment, setComment] = useState<string>(submission.teacherComment || '');
@@ -184,28 +172,16 @@ export function ProtocolGrader({
         </div>
       )}
 
-      {/* Google Classroom Draft Grade Sync (only in cloud Teacher Panel, hidden on print) */}
-      {onConnectWorkspace && onClassroomSyncUpdated && (
-        <ClassroomGradeSyncCard
-          submission={submission}
-          finalGrade={finalGrade}
-          hasUnsavedChanges={hasUnsavedChanges}
-          onBeforeSyncSave={async () => {
-            try {
-              await onSaveGrading(rubric, comment);
-              return true;
-            } catch {
-              return false;
-            }
-          }}
-          workspaceToken={workspaceToken}
-          authBusy={authBusy}
-          classroomConnectError={classroomConnectError}
-          onConnectWorkspace={onConnectWorkspace}
-          assignments={classroomAssignments}
-          onSyncUpdated={onClassroomSyncUpdated}
-        />
-      )}
+      {/* Zero-OAuth Classroom Grade & Feedback Copy Card (hidden on print) */}
+      <ClassroomGradeSyncCard
+        submission={submission}
+        manualScore={manualScore}
+        finalGrade={finalGrade}
+        achievementLevel={achievementLevel}
+        teacherComment={comment}
+        hasUnsavedChanges={hasUnsavedChanges}
+        assignments={classroomAssignments}
+      />
 
       {/* Printable A4 Protocol Container */}
       <div className="print-sheet space-y-6">

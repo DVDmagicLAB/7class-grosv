@@ -3,7 +3,9 @@ import test from 'node:test';
 import { createEmptyAnswers, createZeroRubric } from '../data/examData';
 import type { SubmissionRecord } from '../types/exam';
 import {
+  buildClassroomFeedbackSnippet,
   buildJournalCsv,
+  buildSheetsTsv,
   computeClassAnalytics,
   escapeCsvCell,
 } from './journalExport';
@@ -141,3 +143,28 @@ test('computeClassAnalytics calculates averages, level counts, and weakest parag
   assert.ok(summary.weakestParagraph !== null);
   assert.equal(summary.groups.length, 3);
 });
+
+test('buildSheetsTsv produces tab-separated Google Sheets rows with formula guard', () => {
+  const s1 = makeSubmission({ teacherComment: '=HYPERLINK("bad")\tДобре!' });
+  const tsv = buildSheetsTsv([s1]);
+  const lines = tsv.split('\n');
+  assert.equal(lines.length, 2);
+  assert.ok(lines[0].startsWith('ПІБ\tКлас\tАвтобал (із 7)'));
+  assert.ok(lines[1].includes('Коваленко Олена\t7-А\t7,00\t5,00\t12\tВисокий (В)\tПеревірено\t\'=HYPERLINK("bad") Добре!'));
+});
+
+test('buildClassroomFeedbackSnippet formats student grade and comment for Classroom paste', () => {
+  const snippet = buildClassroomFeedbackSnippet({
+    fullName: 'Коваленко Олена',
+    className: '7-А',
+    autoScore: 6.5,
+    manualScore: 4.5,
+    finalGrade: 11,
+    achievementLevel: 'Високий (В)',
+    teacherComment: 'Переконливе есе!',
+  });
+  assert.ok(snippet.includes('Коваленко Олена (7-А)'));
+  assert.ok(snippet.includes('Оцінка: 11 / 12 (Високий (В))'));
+  assert.ok(snippet.includes('Коментар учителя: Переконливе есе!'));
+});
+

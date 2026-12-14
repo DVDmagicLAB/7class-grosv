@@ -1,7 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import type { User } from 'firebase/auth';
 import {
+  Check,
   CheckCircle2,
+  ClipboardCopy,
   FileSpreadsheet,
   FileUp,
   RefreshCw,
@@ -10,10 +12,7 @@ import {
 } from 'lucide-react';
 import { CLASS_OPTIONS } from '../data/examData';
 import { isTeacherAdminEmail } from '../data/licenseInfo';
-import {
-  describeFirestoreError,
-  type ClassroomAuthErrorInfo,
-} from '../services/firebase';
+import { describeFirestoreError } from '../services/firebase';
 import {
   deleteSubmissionAsTeacher,
   gradeSubmissionAsTeacher,
@@ -23,37 +22,23 @@ import {
 } from '../services/firestoreRepo';
 import type {
   ClassroomAssignmentRecord,
-  ClassroomSyncInfo,
   RubricScores,
   SubmissionRecord,
 } from '../types/exam';
-import { downloadJournalCsv } from '../utils/journalExport';
+import { buildSheetsTsv, downloadJournalCsv } from '../utils/journalExport';
 import { parseImportedJsonReport } from '../utils/scoring';
 import { ClassAnalyticsCard } from './ClassAnalyticsCard';
-import { ClassroomBatchTools } from './ClassroomBatchTools';
 import { ClassroomPublisherCard } from './ClassroomPublisherCard';
 import { GoogleSignInButton } from './GoogleSignInButton';
 import { ProtocolGrader } from './ProtocolGrader';
 
 interface TeacherPanelProps {
   user: User | null;
-  workspaceToken: string | null;
   authBusy: boolean;
-  workspaceBusy: boolean;
-  classroomConnectError?: ClassroomAuthErrorInfo | null;
   onSignIn: () => void;
-  onConnectClassroom: () => void;
 }
 
-export function TeacherPanel({
-  user,
-  workspaceToken,
-  authBusy,
-  workspaceBusy,
-  classroomConnectError = null,
-  onSignIn,
-  onConnectClassroom,
-}: TeacherPanelProps) {
+export function TeacherPanel({ user, authBusy, onSignIn }: TeacherPanelProps) {
   const isAdmin = Boolean(user && user.emailVerified && isTeacherAdminEmail(user.email));
 
   const [submissions, setSubmissions] = useState<SubmissionRecord[]>([]);
@@ -61,6 +46,7 @@ export function TeacherPanel({
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [importSummary, setImportSummary] = useState<string | null>(null);
+  const [copiedSheets, setCopiedSheets] = useState(false);
 
   const [searchQuery, setSearchQuery] = useState('');
   const [classFilter, setClassFilter] = useState<string>('ALL');
@@ -176,10 +162,15 @@ export function TeacherPanel({
     }
   };
 
-  const handleClassroomSyncUpdated = (uid: string, nextSync: ClassroomSyncInfo) => {
-    setSubmissions((prev) =>
-      prev.map((s) => (s.uid === uid ? { ...s, classroomSync: nextSync } : s)),
-    );
+  const handleCopySheets = async () => {
+    if (filtered.length === 0) return;
+    try {
+      await navigator.clipboard.writeText(buildSheetsTsv(filtered));
+      setCopiedSheets(true);
+      setTimeout(() => setCopiedSheets(false), 2500);
+    } catch {
+      setCopiedSheets(false);
+    }
   };
 
   // Unauthenticated teacher sign-in gate (NO exposed admin email)
@@ -190,7 +181,7 @@ export function TeacherPanel({
           Вхід до Панелі вчителя
         </h1>
         <p className="text-sm text-slate-600 dark:text-[#9CA3AF] leading-relaxed">
-          Для перегляду журналу робіт, оцінювання відкритих завдань за рубрикою, публікації завдань у Google Classroom та передачі чернеток оцінок увійдіть під обліковим записом адміністратора.
+          Для перегляду журналу робіт, оцінювання відкритих завдань за рубрикою, публікації завдань у Google Classroom та експорту відомостей увійдіть під обліковим записом адміністратора.
         </p>
         <div className="pt-2 flex justify-center">
           <GoogleSignInButton
@@ -225,14 +216,7 @@ export function TeacherPanel({
         onDeleteSubmission={handleDeleteSelected}
         saving={saving}
         saveFeedback={saveFeedback}
-        workspaceToken={workspaceToken}
-        authBusy={workspaceBusy}
-        classroomConnectError={classroomConnectError}
-        onConnectWorkspace={onConnectClassroom}
         classroomAssignments={assignments}
-        onClassroomSyncUpdated={(nextSync) =>
-          handleClassroomSyncUpdated(selectedSubmission.uid, nextSync)
-        }
       />
     );
   }
@@ -259,15 +243,29 @@ export function TeacherPanel({
             onClick={() =>
               downloadJournalCsv(filtered, classFilter === 'ALL' ? 'usi_klasy' : classFilter)
             }
-            className="inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold rounded-lg border border-slate-200 dark:border-[#2B3440] bg-white dark:bg-[#161B22] text-[#0F172A] dark:text-[#F3F4F6] hover:bg-slate-50 dark:hover:bg-[#1C232D] disabled:opacity-45"
+            className="inline-flex items-center gap-2 px-3.5 py-2 text-sm font-semibold rounded-lg border border-slate-200 dark:border-[#2B3440] bg-white dark:bg-[#161B22] text-[#0F172A] dark:text-[#F3F4F6] hover:bg-slate-50 dark:hover:bg-[#1C232D] disabled:opacity-45"
           >
             <FileSpreadsheet className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
             <span>Відомість (.csv)</span>
           </button>
 
-          <label className="inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold rounded-lg border border-slate-200 dark:border-[#2B3440] bg-white dark:bg-[#161B22] text-[#0F172A] dark:text-[#F3F4F6] hover:bg-slate-50 dark:hover:bg-[#1C232D] cursor-pointer">
-            <FileUp className="w-4 h-4 text-[#4338CA] dark:text-[#E0A83B]" />
-            <span>Пакетний імпорт (.json)</span>
+          <button
+            type="button"
+            disabled={filtered.length === 0}
+            onClick={() => void handleCopySheets()}
+            className="inline-flex items-center gap-2 px-3.5 py-2 text-sm font-semibold rounded-lg border border-slate-200 dark:border-[#2B3440] bg-white dark:bg-[#161B22] text-[#0F172A] dark:text-[#F3F4F6] hover:bg-slate-50 dark:hover:bg-[#1C232D] disabled:opacity-45"
+          >
+            {copiedSheets ? (
+              <Check className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+            ) : (
+              <ClipboardCopy className="w-4 h-4 text-[#1E3A8A] dark:text-[#E0A83B]" />
+            )}
+            <span>{copiedSheets ? 'Скопійовано!' : 'Для Google Sheets'}</span>
+          </button>
+
+          <label className="inline-flex items-center gap-2 px-3.5 py-2 text-sm font-semibold rounded-lg border border-slate-200 dark:border-[#2B3440] bg-white dark:bg-[#161B22] text-[#0F172A] dark:text-[#F3F4F6] hover:bg-slate-50 dark:hover:bg-[#1C232D] cursor-pointer">
+            <FileUp className="w-4 h-4 text-[#1E3A8A] dark:text-[#E0A83B]" />
+            <span>Імпорт (.json)</span>
             <input
               type="file"
               accept=".json"
@@ -281,7 +279,7 @@ export function TeacherPanel({
             type="button"
             disabled={loading}
             onClick={() => void loadJournal()}
-            className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-semibold rounded-lg bg-[#4338CA] hover:bg-[#3730A3] text-white dark:bg-[#E0A83B] dark:hover:bg-[#F0B94E] dark:text-[#0E1116]"
+            className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-semibold rounded-lg bg-[#1E3A8A] hover:bg-[#172D6B] text-white dark:bg-[#E0A83B] dark:hover:bg-[#F0B94E] dark:text-[#0E121A]"
           >
             <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
             Оновити
@@ -303,23 +301,10 @@ export function TeacherPanel({
         </div>
       )}
 
-      {/* Google Classroom Publisher & Linked Assignments */}
+      {/* Zero-OAuth Google Classroom Share & Link Registry */}
       <ClassroomPublisherCard
-        workspaceToken={workspaceToken}
-        authBusy={workspaceBusy}
-        classroomConnectError={classroomConnectError}
-        onConnectWorkspace={onConnectClassroom}
         assignments={assignments}
         onAssignmentsChange={setAssignments}
-      />
-
-      {/* Batch Classroom JSON Import & Draft-Grade Sync */}
-      <ClassroomBatchTools
-        workspaceToken={workspaceToken}
-        assignments={assignments}
-        submissions={submissions}
-        onRefreshJournal={loadJournal}
-        onSubmissionSynced={handleClassroomSyncUpdated}
       />
 
       {/* Class-wide § 1-7 & ГР1-ГР3 Gap Analytics */}
@@ -389,7 +374,6 @@ export function TeacherPanel({
                   <th className="py-3 px-3 font-semibold text-right">Рубрика / 5</th>
                   <th className="py-3 px-3 font-semibold text-right">Оцінка</th>
                   <th className="py-3 px-3 font-semibold">Статус</th>
-                  <th className="py-3 px-3 font-semibold">Classroom</th>
                   <th className="py-3 px-4 font-semibold text-right">Дія</th>
                 </tr>
               </thead>
@@ -426,20 +410,6 @@ export function TeacherPanel({
                         <span className="text-emerald-700 dark:text-emerald-400">Перевірено</span>
                       ) : (
                         <span className="text-amber-700 dark:text-[#E0A83B]">Очікує рубрики</span>
-                      )}
-                    </td>
-                    <td className="py-3 px-3 text-xs whitespace-nowrap">
-                      {sub.classroomSync?.draftGradeSynced !== null &&
-                      sub.classroomSync?.draftGradeSynced !== undefined ? (
-                        <span className="font-mono font-semibold text-emerald-700 dark:text-emerald-400">
-                          Чернетка: {sub.classroomSync.draftGradeSynced}/12
-                        </span>
-                      ) : sub.classroomSync ? (
-                        <span className="text-[#4338CA] dark:text-[#E0A83B] font-medium">
-                          Здано · JSON
-                        </span>
-                      ) : (
-                        <span className="text-slate-400 dark:text-slate-600">—</span>
                       )}
                     </td>
                     <td className="py-3 px-4 text-right">
