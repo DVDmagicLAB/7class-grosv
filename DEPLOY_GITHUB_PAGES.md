@@ -1,89 +1,58 @@
-# Інструкція з розгортання «Громадянського компаса» на GitHub Pages
+# Запуск «Громадянського компаса» на GitHub Pages (`DVDmagicLAB/7class-grosv`)
 
-> **Важливо про GitHub Packages vs GitHub Pages:**
-> Розділ **GitHub Packages** (Maven, NuGet, RubyGems, npm, Containers) призначений для публікації бібліотек коду та Docker-образів — для нашого вебзастосунку він **не потрібен**.
-> Для публікації живого сайту використовується **GitHub Pages** у зв’язці з **GitHub Actions (YAML)**.
+Усі файли, скрипти, `.gitignore`, `package-lock.json`, YAML-конвеєр GitHub Actions, локальний Git-репозиторій із прив’язкою `origin` та передрелізні тести вже підготовлено й перевірено.
 
----
-
-## Які не-TypeScript файли вже додано в проєкт
-
-1. **`.github/workflows/deploy-pages.yml` (YAML)** — автоматичний конвеєр: при кожному `git push` у гілку `main` GitHub самостійно перевіряє TypeScript, запускає всі 12 юніт-тестів, збирає продакшн-бандл `dist/` з відносними шляхами (`VITE_BASE_PATH=./`) і публікує сайт на GitHub Pages.
-2. **`public/.nojekyll`** — маркер, який вимикає обробку Jekyll на GitHub Pages, щоб усі зображення й ресурси віддавалися без втрат.
-3. **`firebase-applet-config.json` (JSON)** — публічна клієнтська конфігурація Firebase (`gen-lang-client-0159348871`, іменована база `ai-studio-06535dc1-3e30-4541-a75e-8f48b3fbf976`). Її безпечно зберігати у репозиторії, адже доступ контролюється правилами `firestore.rules`.
-4. **`firestore.rules`** — правила безпеки бази даних (деплояться окремо лише при їх зміні).
+- **Репозиторій:** `https://github.com/DVDmagicLAB/7class-grosv`
+- **Майбутня адреса сайту:** `https://dvdmagiclab.github.io/7class-grosv/`
+- **Архівний режим (офлайн-комісія):** `https://dvdmagiclab.github.io/7class-grosv/?mode=archive`
 
 ---
 
-## Крок 1. Завантаження коду в репозиторій GitHub
+## Що вже виконано автоматично
 
-1. Створіть новий **публічний** репозиторій на GitHub (наприклад, `civic-compass-7`), оскільки на безкоштовному тарифі GitHub Pages працює для публічних репозиторіїв.
-2. Переконайтеся, що у репозиторій **НЕ** потрапляють локальні файли `.env`, `node_modules/` та `dist/` (вони в `.gitignore`).
-3. Завантажте код у гілку `main`:
-   ```bash
-   git init
-   git branch -M main
-   git add .
-   git commit -m "Initial release: Civic Compass 7 with Classroom sync"
-   git remote add origin https://github.com/<ваш-логін>/<назва-репозиторію>.git
-   git push -u origin main
-   ```
+1. **Захищено `.gitignore`** — службові папки `.aistudio/`, тимчасові скріншоти, `node_modules/`, `dist/` і `.env` виключено з публічного репозиторію.
+2. **Згенеровано `package-lock.json` та налаштовано `.github/workflows/deploy-pages.yml`** — при кожному оновленні гілки `main` GitHub автоматично виконує `tsc --noEmit`, 12 автотестів, збірку `npm run verify:pages`, перевірку 6 ілюстрацій + `.nojekyll` і деплой на GitHub Pages.
+3. **Додано команду `npm run verify:pages`** — локальна перевірка цілісності бандлу однією командою.
+4. **Ініціалізовано локальний Git (`main`)** із прив’язкою `origin → https://github.com/DVDmagicLAB/7class-grosv.git` і готовим релізним комітом.
 
 ---
 
-## Крок 2. Увімкнення GitHub Pages (один раз)
+## Ваші 3 короткі кроки у браузері (≈ 3 хвилини)
 
-1. Відкрийте ваш репозиторій на GitHub → вкладка **Settings** → у лівому меню **Pages**.
-2. У блоці **Build and deployment** виберіть:
-   - **Source:** `GitHub Actions` *(не «Deploy from a branch»!)*.
-3. Перейдіть на вкладку **Actions** у репозиторії → оберіть workflow **Deploy to GitHub Pages** → якщо перший запуск ще не почався, натисніть **Run workflow**.
-4. Через ~60 секунд сайт стане доступним за адресою:
-   ```text
-   https://<ваш-логін>.github.io/<назва-репозиторію>/
-   ```
-   *(Наприклад: `https://dvdavydenko.github.io/civic-compass-7/`)*
-
----
-
-## Крок 3. Дозвіл домену у Firebase Authentication (обов’язково!)
-
-Без цього кроку кнопка «Увійти через Google» видаватиме помилку `auth/unauthorized-domain`.
-
-1. Відкрийте [Firebase Console](https://console.firebase.google.com/) → проєкт **`gen-lang-client-0159348871`**.
-2. У лівому меню відкрийте **Build → Authentication → Settings → Authorized domains**.
-3. Натисніть **Add domain** і введіть **лише домен** *(без `https://` і без назви репозиторію)*:
-   ```text
-   <ваш-логін>.github.io
-   ```
-   *(Наприклад: `dvdavydenko.github.io`)*
-4. Натисніть **Add**.
+### Крок 1. Надішліть код у `DVDmagicLAB/7class-grosv` та увімкніть GitHub Pages
+- Якщо працюєте в AI Studio: скористайтеся кнопкою **Save / Push to GitHub** у верхній панелі AI Studio (обравши репозиторій `DVDmagicLAB/7class-grosv`, гілка `main`).
+- Або локально після завантаження архіву проєкту виконайте одну команду:
+  ```bash
+  git push -u origin main --force-with-lease
+  ```
+- Потім перейдіть за прямим посиланням:
+  **https://github.com/DVDmagicLAB/7class-grosv/settings/pages**
+  → у блоці **Build and deployment → Source** оберіть **`GitHub Actions`**.
+- Статус збірки (~60 сек): **https://github.com/DVDmagicLAB/7class-grosv/actions**
 
 ---
 
-## Крок 4. Дозвіл origin у Google Cloud OAuth (для Google Classroom і Google Drive)
-
-1. Відкрийте [Google Cloud Console → Credentials](https://console.cloud.google.com/apis/credentials?project=gen-lang-client-0159348871).
-2. У розділі **OAuth 2.0 Client IDs** відкрийте ваш Web client ID.
-3. У блоці **Authorized JavaScript origins** натисніть **+ ADD URI** і введіть **кореневу адресу** *(важливо: з `https://`, БЕЗ назви репозиторію і БЕЗ `/` у кінці!)*:
-   ```text
-   https://<ваш-логін>.github.io
-   ```
-4. Натисніть **Save** *(зміни набувають чинності протягом 1–5 хвилин)*.
+### Крок 2. Додайте домен у Firebase Authentication (1 клік)
+- Відкрийте пряме посилання:
+  **https://console.firebase.google.com/project/gen-lang-client-0159348871/authentication/settings**
+- У вкладці **Authorized domains** натисніть **Add domain** і вставте точно цей рядок *(без `https://` і без `/7class-grosv`)*:
+  ```text
+  dvdmagiclab.github.io
+  ```
 
 ---
 
-## Крок 5. Перевірка OAuth Consent Screen для учнів із `@gmail.com`
-
-1. У Google Cloud Console відкрийте **APIs & Services → OAuth consent screen → Audience**.
-2. Якщо статус застосунку **Testing**, підключатися до Google Classroom зможуть лише адреси, додані вручну в **Test users** (до 100 акаунтів — для 1–3 класів по 25–30 учнів цього часто вистачає на старті!).
-3. Для відкритого входу будь-яких особистих `@gmail.com` акаунтів без списку Test users переведіть статус на **Publish app** (для `classroom.*` і `drive.file` учні побачать стандартне попередження «Google hasn't verified this app» → «Advanced → Go to ...», доки додаток не пройде верифікацію Google, або ж можна вести список Test users для вашого класу).
+### Крок 3. Додайте Origin у Google Cloud OAuth для Google Classroom (1 клік)
+- Відкрийте пряме посилання:
+  **https://console.cloud.google.com/apis/credentials?project=gen-lang-client-0159348871**
+- У списку **OAuth 2.0 Client IDs** відкрийте клієнт `276261498032-g57gmiab0lcbsnhgdles456b9bo96bsm.apps.googleusercontent.com`.
+- У розділі **Authorized JavaScript origins** натисніть **+ ADD URI** і вставте точно цей рядок *(з `https://`, без `/7class-grosv` і без `/` у кінці)*:
+  ```text
+  https://dvdmagiclab.github.io
+  ```
+- Натисніть **Save** (оновлюється за 1–3 хвилини).
 
 ---
 
-## Крок 6. Контрольний чекліст після публікації
-
-- [ ] Головна сторінка відкривається по HTTPS, відображається ілюстрація компаса та шрифти.
-- [ ] Перемикач «Світла / Темна» тема працює без зламаного контрасту.
-- [ ] Вхід через Google працює без помилки `unauthorized-domain`.
-- [ ] У Панелі вчителя завантажується журнал Firestore, працює публікація завдання в Classroom, імпорт JSON і передача чернеток оцінок.
-- [ ] За адресою `https://<ваш-логін>.github.io/<назва-репозиторію>/?mode=archive` відкривається автономний Архівний режим комісії (PIN за замовчуванням `2026`).
+## Готово! Перевірка живого сайту
+Відкрийте **https://dvdmagiclab.github.io/7class-grosv/** → натисніть **«Увійти через Google»** → перевірте Панель вчителя та синхронізацію Google Classroom.
