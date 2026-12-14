@@ -27,8 +27,8 @@
   ```
 - Потім перейдіть за прямим посиланням:
   **https://github.com/DVDmagicLAB/7class-grosv/settings/pages**
-  → у блоці **Build and deployment → Source** оберіть **`GitHub Actions`**.
-- Статус збірки (~60 сек): **https://github.com/DVDmagicLAB/7class-grosv/actions**
+  → у блоці **Build and deployment → Source** має бути **`GitHub Actions`** *(у YAML також додано `enablement: true` для автоматичної активації)*.
+- Статус збірки (~60 сек): **https://github.com/DVDmagicLAB/7class-grosv/actions** — якщо ви змінили `Source` уже після останнього пушу, натисніть **Run workflow** або синхронізуйте новий коміт.
 
 ---
 
