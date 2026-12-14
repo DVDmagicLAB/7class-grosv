@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import type { User } from 'firebase/auth';
 import {
   CheckCircle2,
+  FileSpreadsheet,
   FileUp,
   RefreshCw,
   Search,
@@ -23,7 +24,10 @@ import type {
   RubricScores,
   SubmissionRecord,
 } from '../types/exam';
+import { downloadJournalCsv } from '../utils/journalExport';
 import { parseImportedJsonReport } from '../utils/scoring';
+import { ClassAnalyticsCard } from './ClassAnalyticsCard';
+import { ClassroomBatchTools } from './ClassroomBatchTools';
 import { ClassroomPublisherCard } from './ClassroomPublisherCard';
 import { GoogleSignInButton } from './GoogleSignInButton';
 import { ProtocolGrader } from './ProtocolGrader';
@@ -137,6 +141,7 @@ export function TeacherPanel({ user, workspaceToken, authBusy, onSignIn }: Teach
       setSaveFeedback(`Оцінку збережено: ${updated.finalGrade} балів (${updated.achievementLevel}).`);
     } catch (err) {
       setErrorMsg(describeFirestoreError(err));
+      throw err;
     } finally {
       setSaving(false);
     }
@@ -233,6 +238,18 @@ export function TeacherPanel({ user, workspaceToken, authBusy, onSignIn }: Teach
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
+          <button
+            type="button"
+            disabled={filtered.length === 0}
+            onClick={() =>
+              downloadJournalCsv(filtered, classFilter === 'ALL' ? 'usi_klasy' : classFilter)
+            }
+            className="inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold rounded-lg border border-slate-200 dark:border-[#2B3440] bg-white dark:bg-[#161B22] text-[#0F172A] dark:text-[#F3F4F6] hover:bg-slate-50 dark:hover:bg-[#1C232D] disabled:opacity-45"
+          >
+            <FileSpreadsheet className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+            <span>Відомість (.csv)</span>
+          </button>
+
           <label className="inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold rounded-lg border border-slate-200 dark:border-[#2B3440] bg-white dark:bg-[#161B22] text-[#0F172A] dark:text-[#F3F4F6] hover:bg-slate-50 dark:hover:bg-[#1C232D] cursor-pointer">
             <FileUp className="w-4 h-4 text-[#4338CA] dark:text-[#E0A83B]" />
             <span>Пакетний імпорт (.json)</span>
@@ -278,6 +295,21 @@ export function TeacherPanel({ user, workspaceToken, authBusy, onSignIn }: Teach
         onConnectWorkspace={onSignIn}
         assignments={assignments}
         onAssignmentsChange={setAssignments}
+      />
+
+      {/* Batch Classroom JSON Import & Draft-Grade Sync */}
+      <ClassroomBatchTools
+        workspaceToken={workspaceToken}
+        assignments={assignments}
+        submissions={submissions}
+        onRefreshJournal={loadJournal}
+        onSubmissionSynced={handleClassroomSyncUpdated}
+      />
+
+      {/* Class-wide § 1-7 & ГР1-ГР3 Gap Analytics */}
+      <ClassAnalyticsCard
+        submissions={filtered}
+        classLabel={classFilter === 'ALL' ? 'Усі класи' : classFilter}
       />
 
       {/* Filters */}

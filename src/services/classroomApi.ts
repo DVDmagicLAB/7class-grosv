@@ -4,6 +4,7 @@
  */
 
 const CLASSROOM_BASE = 'https://classroom.googleapis.com/v1';
+const DRIVE_FILES_BASE = 'https://www.googleapis.com/drive/v3';
 const DRIVE_UPLOAD_BASE = 'https://www.googleapis.com/upload/drive/v3';
 
 export class ClassroomApiError extends Error {
@@ -35,6 +36,12 @@ export interface ClassroomPublishedWork {
   maxPoints: number;
 }
 
+export interface ClassroomDriveAttachment {
+  id: string;
+  title: string;
+  alternateLink: string;
+}
+
 export interface ClassroomStudentSubmissionSummary {
   submissionId: string;
   classroomUserId: string;
@@ -44,6 +51,7 @@ export interface ClassroomStudentSubmissionSummary {
   draftGrade: number | null;
   assignedGrade: number | null;
   alternateLink: string;
+  driveAttachments: ClassroomDriveAttachment[];
 }
 
 export interface TurnInProtocolResult {
@@ -356,6 +364,15 @@ export async function listCourseRosterAndSubmissions(
         draftGrade?: number;
         assignedGrade?: number;
         alternateLink?: string;
+        assignmentSubmission?: {
+          attachments?: Array<{
+            driveFile?: {
+              id?: string;
+              title?: string;
+              alternateLink?: string;
+            };
+          }>;
+        };
       }>;
     }>(
       `${CLASSROOM_BASE}/courses/${courseIdEnc}/courseWork/${workIdEnc}/studentSubmissions?pageSize=100`,
@@ -373,6 +390,18 @@ export async function listCourseRosterAndSubmissions(
 
   return (submissionsRes.studentSubmissions || []).map((sub) => {
     const profile = studentById.get(sub.userId);
+    const driveAttachments: ClassroomDriveAttachment[] = [];
+    for (const att of sub.assignmentSubmission?.attachments || []) {
+      if (att.driveFile?.id) {
+        driveAttachments.push({
+          id: att.driveFile.id,
+          title: att.driveFile.title || 'attachment.json',
+          alternateLink:
+            att.driveFile.alternateLink ||
+            `https://drive.google.com/file/d/${att.driveFile.id}/view`,
+        });
+      }
+    }
     return {
       submissionId: sub.id,
       classroomUserId: sub.userId,
@@ -382,8 +411,32 @@ export async function listCourseRosterAndSubmissions(
       draftGrade: typeof sub.draftGrade === 'number' ? sub.draftGrade : null,
       assignedGrade: typeof sub.assignedGrade === 'number' ? sub.assignedGrade : null,
       alternateLink: sub.alternateLink || '',
+      driveAttachments,
     };
   });
+}
+
+export async function downloadDriveFileText(
+  accessToken: string,
+  fileId: string,
+): Promise<string> {
+  const res = await fetch(
+    `${DRIVE_FILES_BASE}/files/${encodeURIComponent(fileId)}?alt=media`,
+    {
+      headers: { Authorization: `Bearer ${accessToken}` },
+    },
+  );
+  if (!res.ok) {
+    let rawMsg = '';
+    try {
+      const body = await res.json();
+      rawMsg = body?.error?.message || JSON.stringify(body);
+    } catch {
+      rawMsg = await res.text().catch(() => '');
+    }
+    throw buildFriendlyApiError(res.status, rawMsg);
+  }
+  return res.text();
 }
 
 export async function pushDraftGradeToClassroom(

@@ -131,6 +131,8 @@ export function buildStandaloneOfflineHtml(): string {
     let finalSub = null;
 
     function fnv1a(s){ let h=0x811c9dc5; for(let i=0;i<s.length;i++){ h^=s.charCodeAt(i); h=Math.imul(h,0x01000193); } return h>>>0; }
+    function escHtml(s){ return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
+    function getLevel(g){ if(g<=0) return 'Не виконано'; if(g<=3) return 'Початковий (П)'; if(g<=6) return 'Середній (С)'; if(g<=9) return 'Достатній (Д)'; return 'Високий (В)'; }
     function setScale(d){ scale=Math.min(1.3,Math.max(0.85,+(scale+d).toFixed(2))); document.documentElement.style.setProperty('--scale',scale); }
     function notify(txt, isErr){ const b=document.getElementById('msgBox'); b.textContent=txt; b.className='banner '+(isErr?'banner-err':'banner-ok'); b.classList.remove('hidden'); }
     function save(){ try{ localStorage.setItem(KEY, JSON.stringify(st)); }catch(e){} }
@@ -139,43 +141,43 @@ export function buildStandaloneOfflineHtml(): string {
       const root=document.getElementById('examRoot');
       let html='';
       D.level1.forEach(q=>{
-        html+='<div class="card"><h2>Завдання '+q.number+'. '+q.text+'</h2><p class="muted">0,5 бала · '+q.paragraph+'</p>';
+        html+='<div class="card"><h2>Завдання '+q.number+'. '+escHtml(q.text)+'</h2><p class="muted">0,5 бала · '+escHtml(q.paragraph)+'</p>';
         q.options.forEach(o=>{
           const chk=st.answers[q.id]===o.code?'checked':'';
-          html+='<label class="opt"><input type="radio" name="'+q.id+'" value="'+o.code+'" '+chk+' onchange="setA(\\''+q.id+'\\',this.value)" /><span><strong>'+D.uaMc[o.code]+')</strong> '+o.text+'</span></label>';
+          html+='<label class="opt"><input type="radio" name="'+q.id+'" value="'+o.code+'" '+chk+' onchange="setA(\\''+q.id+'\\',this.value)" /><span><strong>'+D.uaMc[o.code]+')</strong> '+escHtml(o.text)+'</span></label>';
         });
         html+='</div>';
       });
       html+='<div class="card"><h2>Завдання 7. Установіть відповідність (1,0 бал)</h2>';
       D.q7.items.forEach(it=>{
-        html+='<div class="row"><div><strong>'+it.label+'</strong></div><select onchange="setA(\\''+it.id+'\\',this.value)"><option value="">— Оберіть —</option>'+D.q7.choices.map(c=>'<option value="'+c.code+'" '+(st.answers[it.id]===c.code?'selected':'')+'>'+c.letter+') '+c.text+'</option>').join('')+'</select></div>';
+        html+='<div class="row"><div><strong>'+escHtml(it.label)+'</strong></div><select onchange="setA(\\''+it.id+'\\',this.value)"><option value="">— Оберіть —</option>'+D.q7.choices.map(c=>'<option value="'+c.code+'" '+(st.answers[it.id]===c.code?'selected':'')+'>'+c.letter+') '+escHtml(c.text)+'</option>').join('')+'</select></div>';
       });
       html+='</div>';
       html+='<div class="card"><h2>Завдання 8. Правда чи Міф (1,0 бал)</h2>';
       D.q8.items.forEach(it=>{
-        html+='<div class="row"><div>'+it.number+'. '+it.text+'</div><div style="display:flex;gap:10px"><label><input type="radio" name="'+it.id+'" value="P" '+(st.answers[it.id]==='P'?'checked':'')+' onchange="setA(\\''+it.id+'\\',\\'P\\')" /> Правда</label><label><input type="radio" name="'+it.id+'" value="M" '+(st.answers[it.id]==='M'?'checked':'')+' onchange="setA(\\''+it.id+'\\',\\'M\\')" /> Міф</label></div></div>';
+        html+='<div class="row"><div>'+it.number+'. '+escHtml(it.text)+'</div><div style="display:flex;gap:10px"><label><input type="radio" name="'+it.id+'" value="P" '+(st.answers[it.id]==='P'?'checked':'')+' onchange="setA(\\''+it.id+'\\',\\'P\\')" /> Правда</label><label><input type="radio" name="'+it.id+'" value="M" '+(st.answers[it.id]==='M'?'checked':'')+' onchange="setA(\\''+it.id+'\\',\\'M\\')" /> Міф</label></div></div>';
       });
       html+='</div>';
       html+='<div class="card"><h2>Завдання 9. Доповніть речення з банку слів (1,0 бал)</h2>';
       D.q9.items.forEach(it=>{
-        html+='<div class="row"><div>'+it.number+'. '+it.text+'</div><select onchange="setA(\\''+it.id+'\\',this.value)"><option value="">— Оберіть —</option>'+D.q9.bank.map(w=>'<option value="'+w+'" '+(st.answers[it.id]===w?'selected':'')+'>'+w+'</option>').join('')+'</select></div>';
+        html+='<div class="row"><div>'+it.number+'. '+escHtml(it.text)+'</div><select onchange="setA(\\''+it.id+'\\',this.value)"><option value="">— Оберіть —</option>'+D.q9.bank.map(w=>'<option value="'+escHtml(w)+'" '+(st.answers[it.id]===w?'selected':'')+'>'+escHtml(w)+'</option>').join('')+'</select></div>';
       });
       html+='</div>';
-      html+='<div class="card"><h2>Завдання 10. '+D.q10.title+' (1,5 бала)</h2><div class="banner">'+D.q10.caseText+'</div><p><strong>10.1 (0,5 б.).</strong> Оберіть рівно два правильні твердження:</p>';
+      html+='<div class="card"><h2>Завдання 10. '+escHtml(D.q10.title)+' (1,5 бала)</h2><div class="banner">'+escHtml(D.q10.caseText)+'</div><p><strong>10.1 (0,5 б.).</strong> Оберіть рівно два правильні твердження:</p>';
       D.q10.options10_1.forEach(o=>{
         const chk=(st.answers.q10_1||[]).includes(o.code)?'checked':'';
-        html+='<label class="opt"><input type="checkbox" value="'+o.code+'" '+chk+' onchange="tog10(\\''+o.code+'\\',this.checked)" /><span><strong>'+o.code+')</strong> '+o.text+'</span></label>';
+        html+='<label class="opt"><input type="checkbox" value="'+o.code+'" '+chk+' onchange="tog10(\\''+o.code+'\\',this.checked)" /><span><strong>'+o.code+')</strong> '+escHtml(o.text)+'</span></label>';
       });
-      html+='<p style="margin-top:12px"><strong>10.2 (1,0 б.).</strong> '+D.q10.prompt10_2+'</p><textarea rows="4" onpaste="blockPaste(event)" oninput="setA(\\'q10_2\\',this.value)">'+(st.answers.q10_2||'')+'</textarea></div>';
-      html+='<div class="card"><h2>Завдання 11. '+D.q11.title+' (1,5 бала)</h2><div class="banner">'+D.q11.caseText+'</div><p><strong>11.1 (0,5 б.).</strong> '+D.q11.prompt11_1+'</p>';
+      html+='<p style="margin-top:12px"><strong>10.2 (1,0 б.).</strong> '+escHtml(D.q10.prompt10_2)+'</p><textarea rows="4" onpaste="blockPaste(event)" oninput="setA(\\'q10_2\\',this.value)">'+escHtml(st.answers.q10_2||'')+'</textarea></div>';
+      html+='<div class="card"><h2>Завдання 11. '+escHtml(D.q11.title)+' (1,5 бала)</h2><div class="banner">'+escHtml(D.q11.caseText)+'</div><p><strong>11.1 (0,5 б.).</strong> '+escHtml(D.q11.prompt11_1)+'</p>';
       D.q11.options11_1.forEach(o=>{
-        html+='<label class="opt"><input type="radio" name="q11_1" value="'+o.code+'" '+(st.answers.q11_1===o.code?'checked':'')+' onchange="setA(\\'q11_1\\',this.value)" /><span><strong>'+D.uaMc[o.code]+')</strong> '+o.text+'</span></label>';
+        html+='<label class="opt"><input type="radio" name="q11_1" value="'+o.code+'" '+(st.answers.q11_1===o.code?'checked':'')+' onchange="setA(\\'q11_1\\',this.value)" /><span><strong>'+D.uaMc[o.code]+')</strong> '+escHtml(o.text)+'</span></label>';
       });
-      html+='<p style="margin-top:12px"><strong>11.2 (1,0 б.).</strong> '+D.q11.prompt11_2+'</p><textarea rows="4" onpaste="blockPaste(event)" oninput="setA(\\'q11_2\\',this.value)">'+(st.answers.q11_2||'')+'</textarea></div>';
-      html+='<div class="card"><h2>Завдання 12. '+D.q12.title+' (3,0 бали)</h2><div class="grid2" style="margin-bottom:12px">'
-        +'<label class="opt"><input type="radio" name="q12_t" value="A" '+(st.answers.q12_topic==='A'?'checked':'')+' onchange="setA(\\'q12_topic\\',\\'A\\')" /><span><strong>Тема А:</strong> '+D.q12.topics.A.title+'</span></label>'
-        +'<label class="opt"><input type="radio" name="q12_t" value="B" '+(st.answers.q12_topic==='B'?'checked':'')+' onchange="setA(\\'q12_topic\\',\\'B\\')" /><span><strong>Тема Б:</strong> '+D.q12.topics.B.title+'</span></label></div>'
-        +'<textarea rows="7" onpaste="blockPaste(event)" oninput="setA(\\'q12_text\\',this.value)" placeholder="Напишіть міні-есе (8–12 речень)...">'+(st.answers.q12_text||'')+'</textarea></div>';
+      html+='<p style="margin-top:12px"><strong>11.2 (1,0 б.).</strong> '+escHtml(D.q11.prompt11_2)+'</p><textarea rows="4" onpaste="blockPaste(event)" oninput="setA(\\'q11_2\\',this.value)">'+escHtml(st.answers.q11_2||'')+'</textarea></div>';
+      html+='<div class="card"><h2>Завдання 12. '+escHtml(D.q12.title)+' (3,0 бали)</h2><div class="grid2" style="margin-bottom:12px">'
+        +'<label class="opt"><input type="radio" name="q12_t" value="A" '+(st.answers.q12_topic==='A'?'checked':'')+' onchange="setA(\\'q12_topic\\',\\'A\\')" /><span><strong>Тема А:</strong> '+escHtml(D.q12.topics.A.title)+'</span></label>'
+        +'<label class="opt"><input type="radio" name="q12_t" value="B" '+(st.answers.q12_topic==='B'?'checked':'')+' onchange="setA(\\'q12_topic\\',\\'B\\')" /><span><strong>Тема Б:</strong> '+escHtml(D.q12.topics.B.title)+'</span></label></div>'
+        +'<textarea rows="7" onpaste="blockPaste(event)" oninput="setA(\\'q12_text\\',this.value)" placeholder="Напишіть міні-есе (8–12 речень)...">'+escHtml(st.answers.q12_text||'')+'</textarea></div>';
       root.innerHTML=html;
     }
 
@@ -232,7 +234,9 @@ export function buildStandaloneOfflineHtml(): string {
       const auto=calcAuto();
       const dur=Math.max(1,Math.round((new Date(fin)-new Date(st.startedAt))/60000));
       const vCode='V-'+fnv1a('civic7_sem1:'+st.uid).toString(16).toUpperCase().padStart(8,'0');
-      const sub={ uid:st.uid, fullName:st.fullName, className:st.className, adaptedMode:st.adaptedMode, timerMinutes:45, status:'submitted', schemaVersion:'1.1', variantCode:vCode, source:'json-import', pledgeAcceptedAt:st.pledgeAcceptedAt, startedAt:st.startedAt, finishedAt:fin, durationMin:dur, answers:st.answers, autoScore:auto, manualScore:0, totalScore:auto, finalGrade:auto===0?0:Math.max(1,Math.floor(auto+0.5)), achievementLevel:auto===0?'Не виконано':'Початковий (П)', rubric:{rub10_2:0,rub11_2:0,rub12_1:0,rub12_2:0,rub12_3:0,rub12_4:0}, teacherComment:'', integrity:st.integrity };
+      const hasAny = Object.values(st.answers).some(v => Array.isArray(v) ? v.length > 0 : String(v||'').trim().length > 0);
+      const grade = !hasAny ? 0 : (auto < 1 ? 1 : Math.min(12, Math.floor(auto + 0.5)));
+      const sub={ uid:st.uid, fullName:st.fullName, className:st.className, adaptedMode:st.adaptedMode, timerMinutes:45, status:'submitted', schemaVersion:'1.1', variantCode:vCode, source:'json-import', pledgeAcceptedAt:st.pledgeAcceptedAt, startedAt:st.startedAt, finishedAt:fin, durationMin:dur, answers:st.answers, autoScore:auto, manualScore:0, totalScore:auto, finalGrade:grade, achievementLevel:getLevel(grade), rubric:{rub10_2:0,rub11_2:0,rub12_1:0,rub12_2:0,rub12_3:0,rub12_4:0}, teacherComment:'', integrity:st.integrity };
       const canon=JSON.stringify({uid:sub.uid,fullName:sub.fullName,className:sub.className,variantCode:sub.variantCode,startedAt:sub.startedAt,finishedAt:sub.finishedAt,answers:sub.answers,autoScore:sub.autoScore});
       const chk=(fnv1a('chk1:'+canon).toString(16).padStart(8,'0')+fnv1a('chk2:'+canon.length+':'+canon).toString(16).padStart(8,'0')).toUpperCase();
       return { schemaVersion:'1.1', app:'civic7_sem1_compass', exportedAt:fin, submission:sub, checksum:chk };
@@ -259,7 +263,9 @@ export function buildStandaloneOfflineHtml(): string {
       const payload=finalSub||buildSub();
       const safe=(payload.submission.fullName||'student').replace(/[^a-zA-Zа-яА-ЯіІїЇєЄ0-9_-]+/g,'_');
       const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});
-      const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='protokol_GO7_sem1_'+safe+'.json'; a.click();
+      const url=URL.createObjectURL(blob);
+      const a=document.createElement('a'); a.href=url; a.download='protokol_GO7_sem1_'+safe+'.json'; a.click();
+      setTimeout(()=>URL.revokeObjectURL(url), 1000);
     }
 
     document.addEventListener('visibilitychange',()=>{ if(document.hidden && !document.getElementById('scrExam').classList.contains('hidden')){ st.integrity.tabSwitches++; save(); } });

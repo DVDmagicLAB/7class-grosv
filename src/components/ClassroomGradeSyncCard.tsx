@@ -26,6 +26,8 @@ import { GoogleSignInButton } from './GoogleSignInButton';
 interface ClassroomGradeSyncCardProps {
   submission: SubmissionRecord;
   finalGrade: number;
+  hasUnsavedChanges?: boolean;
+  onBeforeSyncSave?: () => Promise<boolean>;
   workspaceToken: string | null;
   authBusy: boolean;
   onConnectWorkspace: () => void;
@@ -44,6 +46,8 @@ function normalizeName(s: string): string {
 export function ClassroomGradeSyncCard({
   submission,
   finalGrade,
+  hasUnsavedChanges = false,
+  onBeforeSyncSave,
   workspaceToken,
   authBusy,
   onConnectWorkspace,
@@ -157,6 +161,16 @@ export function ClassroomGradeSyncCard({
     setSyncError(null);
     setSyncFeedback(null);
     try {
+      // Auto-save unsaved rubric & comment to Firestore first so journal & Classroom stay strictly in sync
+      if ((hasUnsavedChanges || submission.status !== 'graded') && onBeforeSyncSave) {
+        const savedOk = await onBeforeSyncSave();
+        if (!savedOk) {
+          setSyncError('Не вдалося зберегти рубрику у хмарній базі перед передачею в Classroom.');
+          setConfirmOpen(false);
+          return;
+        }
+      }
+
       const res = await pushDraftGradeToClassroom(workspaceToken, {
         courseId: activeTarget.courseId,
         courseWorkId: activeTarget.courseWorkId,
@@ -181,7 +195,7 @@ export function ClassroomGradeSyncCard({
       onSyncUpdated(updatedSync);
       setConfirmOpen(false);
       setSyncFeedback(
-        `Чернетку оцінки ${res.draftGrade} / 12 передано в Google Classroom. Ви можете перевірити й повернути роботу учневі в інтерфейсі Classroom.`,
+        `Оцінку збережено та передано чернеткою ${res.draftGrade} / 12 у Google Classroom. Ви можете перевірити й повернути роботу учневі в інтерфейсі Classroom.`,
       );
     } catch (err) {
       if (err instanceof ClassroomApiError && err.isAuthExpired) {
@@ -278,7 +292,9 @@ export function ClassroomGradeSyncCard({
             className="inline-flex items-center justify-center gap-2 px-4 py-2 text-xs sm:text-sm font-semibold rounded-lg bg-[#4338CA] hover:bg-[#3730A3] text-white dark:bg-[#E0A83B] dark:hover:bg-[#F0B94E] dark:text-[#0E1116] shrink-0"
           >
             <Send className="w-4 h-4" />
-            Надіслати чернетку ({finalGrade} / 12)
+            {hasUnsavedChanges || submission.status !== 'graded'
+              ? `Зберегти і передати (${finalGrade} / 12)`
+              : `Надіслати чернетку (${finalGrade} / 12)`}
           </button>
         </div>
       ) : assignments.length === 0 ? (
@@ -365,8 +381,12 @@ export function ClassroomGradeSyncCard({
       {/* Mandatory Confirmation Dialog before patching draftGrade in Classroom */}
       <ConfirmActionModal
         open={confirmOpen}
-        title="Надіслати чернетку оцінки в Google Classroom?"
-        description="Оцінку буде збережено як чернетку (draftGrade) у журналі Google Classroom. Робота залишиться неповернутою, доки ви особисто не натиснете «Повернути» в Classroom."
+        title="Зберегти та надіслати чернетку оцінки в Classroom?"
+        description={
+          hasUnsavedChanges || submission.status !== 'graded'
+            ? 'Поточні бали рубрики й коментар учителя спершу будуть збережені в журналі, після чого оцінку буде передано як чернетку (draftGrade) у Google Classroom. Остаточне повернення роботи учневі виконуєте ви в Classroom.'
+            : 'Оцінку буде збережено як чернетку (draftGrade) у журналі Google Classroom. Робота залишиться неповернутою, доки ви особисто не натиснете «Повернути» в Classroom.'
+        }
         details={
           activeTarget
             ? [
@@ -377,9 +397,13 @@ export function ClassroomGradeSyncCard({
               ]
             : undefined
         }
-        confirmLabel="Надіслати чернетку оцінки"
+        confirmLabel={
+          hasUnsavedChanges || submission.status !== 'graded'
+            ? 'Зберегти й передати чернетку'
+            : 'Надіслати чернетку оцінки'
+        }
         busy={pushing}
-        busyLabel="Передача оцінки в Classroom…"
+        busyLabel="Збереження та передача в Classroom…"
         onConfirm={() => void handleConfirmPush()}
         onCancel={() => setConfirmOpen(false)}
       />

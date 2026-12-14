@@ -58,6 +58,19 @@ export function ProtocolGrader({
     setConfirmDelete(false);
   }, [submission.uid, submission.rubric, submission.teacherComment]);
 
+  const hasUnsavedChanges = useMemo(() => {
+    const r = submission.rubric;
+    const rubricDiff =
+      rubric.rub10_2 !== r.rub10_2 ||
+      rubric.rub11_2 !== r.rub11_2 ||
+      rubric.rub12_1 !== r.rub12_1 ||
+      rubric.rub12_2 !== r.rub12_2 ||
+      rubric.rub12_3 !== r.rub12_3 ||
+      rubric.rub12_4 !== r.rub12_4;
+    const commentDiff = comment.trim() !== (submission.teacherComment || '').trim();
+    return rubricDiff || commentDiff;
+  }, [rubric, comment, submission.rubric, submission.teacherComment]);
+
   const evalAuto = useMemo(() => evaluateAutoTasks(submission.answers), [submission.answers]);
   const manualScore = useMemo(() => sumRubric(rubric), [rubric]);
   const totalScore = round2(submission.autoScore + manualScore);
@@ -173,6 +186,15 @@ export function ProtocolGrader({
         <ClassroomGradeSyncCard
           submission={submission}
           finalGrade={finalGrade}
+          hasUnsavedChanges={hasUnsavedChanges}
+          onBeforeSyncSave={async () => {
+            try {
+              await onSaveGrading(rubric, comment);
+              return true;
+            } catch {
+              return false;
+            }
+          }}
           workspaceToken={workspaceToken}
           authBusy={authBusy}
           onConnectWorkspace={onConnectWorkspace}

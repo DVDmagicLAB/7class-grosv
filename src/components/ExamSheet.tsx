@@ -109,6 +109,40 @@ export function ExamSheet({
   const timerDone = !profile.adaptedMode && remainingSec === 0;
   const progressPercent = Math.round((evalStatus.answeredTaskCount / 12) * 100);
 
+  const taskStatuses = useMemo(() => {
+    const q7Count = [answers.q7_1, answers.q7_2, answers.q7_3, answers.q7_4].filter(Boolean).length;
+    const q8Count = [answers.q8_1, answers.q8_2, answers.q8_3, answers.q8_4].filter(Boolean).length;
+    const q9Count = [answers.q9_1, answers.q9_2, answers.q9_3, answers.q9_4].filter(Boolean).length;
+    const q10TextOk = countWords(answers.q10_2) >= 5;
+    const q10Any = answers.q10_1.length > 0 || answers.q10_2.trim().length > 0;
+    const q11TextOk = countWords(answers.q11_2) >= 5;
+    const q11Any = Boolean(answers.q11_1) || answers.q11_2.trim().length > 0;
+    const q12TextOk = countWords(answers.q12_text) >= 15;
+    const q12Any = Boolean(answers.q12_topic) || answers.q12_text.trim().length > 0;
+
+    return [
+      { num: 1, done: Boolean(answers.q1), partial: false },
+      { num: 2, done: Boolean(answers.q2), partial: false },
+      { num: 3, done: Boolean(answers.q3), partial: false },
+      { num: 4, done: Boolean(answers.q4), partial: false },
+      { num: 5, done: Boolean(answers.q5), partial: false },
+      { num: 6, done: Boolean(answers.q6), partial: false },
+      { num: 7, done: q7Count === 4, partial: q7Count > 0 && q7Count < 4 },
+      { num: 8, done: q8Count === 4, partial: q8Count > 0 && q8Count < 4 },
+      { num: 9, done: q9Count === 4, partial: q9Count > 0 && q9Count < 4 },
+      { num: 10, done: answers.q10_1.length > 0 && q10TextOk, partial: q10Any && !(answers.q10_1.length > 0 && q10TextOk) },
+      { num: 11, done: Boolean(answers.q11_1) && q11TextOk, partial: q11Any && !(Boolean(answers.q11_1) && q11TextOk) },
+      { num: 12, done: Boolean(answers.q12_topic) && q12TextOk, partial: q12Any && !(Boolean(answers.q12_topic) && q12TextOk) },
+    ];
+  }, [answers]);
+
+  const scrollToTask = (num: number) => {
+    const el = document.getElementById(`task-${num}`);
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  };
+
   return (
     <div className="exam-sheet space-y-6" data-scale={fontScale}>
       {/* Sticky Exam Toolbar (compact, obeys <= 15% mobile height) */}
@@ -187,6 +221,29 @@ export function ExamSheet({
             />
           </div>
         </div>
+
+        {/* Interactive Task Navigator (1–12) */}
+        <nav aria-label="Навігатор завдань" className="flex flex-wrap items-center gap-1.5 pt-1">
+          {taskStatuses.map((t) => (
+            <button
+              key={t.num}
+              type="button"
+              onClick={() => scrollToTask(t.num)}
+              aria-label={`Перейти до завдання ${t.num} (${
+                t.done ? 'виконано' : t.partial ? 'частково виконано' : 'ще не виконано'
+              })`}
+              className={`w-8 h-8 text-xs font-mono tabular-nums font-semibold rounded-lg border transition-colors ${
+                t.done
+                  ? 'border-[#4338CA] dark:border-[#E0A83B] bg-[#4338CA] dark:bg-[#E0A83B] text-white dark:text-[#0E1116]'
+                  : t.partial
+                    ? 'border-amber-500 dark:border-[#E0A83B] bg-amber-50 dark:bg-amber-950/30 text-amber-800 dark:text-[#E0A83B]'
+                    : 'border-slate-200 dark:border-[#2B3440] bg-[#F8FAFC] dark:bg-[#0E1116] text-slate-600 dark:text-[#9CA3AF] hover:border-[#4338CA] dark:hover:border-[#E0A83B]'
+              }`}
+            >
+              {t.num}
+            </button>
+          ))}
+        </nav>
       </div>
 
       {/* LEVEL I: Q1-Q6 */}
@@ -203,7 +260,8 @@ export function ExamSheet({
         {shuffledLevel1.map((q) => (
           <div
             key={q.id}
-            className="bg-white dark:bg-[#161B22] border border-slate-200 dark:border-[#2B3440] rounded-xl p-5 sm:p-6 space-y-4"
+            id={`task-${q.number}`}
+            className="scroll-mt-24 bg-white dark:bg-[#161B22] border border-slate-200 dark:border-[#2B3440] rounded-xl p-5 sm:p-6 space-y-4"
           >
             <div className="flex items-start justify-between gap-4">
               <p className="sheet-question font-medium text-[#0F172A] dark:text-[#F3F4F6]">
@@ -261,7 +319,10 @@ export function ExamSheet({
         </div>
 
         {/* Q7: Matching */}
-        <div className="bg-white dark:bg-[#161B22] border border-slate-200 dark:border-[#2B3440] rounded-xl p-5 sm:p-6 space-y-4">
+        <div
+          id="task-7"
+          className="scroll-mt-24 bg-white dark:bg-[#161B22] border border-slate-200 dark:border-[#2B3440] rounded-xl p-5 sm:p-6 space-y-4"
+        >
           <div className="flex items-start justify-between gap-4">
             <p className="sheet-question font-medium text-[#0F172A] dark:text-[#F3F4F6]">
               <strong className="font-display font-bold text-[#4338CA] dark:text-[#E0A83B] mr-1.5">
@@ -304,7 +365,10 @@ export function ExamSheet({
         </div>
 
         {/* Q8: Truth / Myth */}
-        <div className="bg-white dark:bg-[#161B22] border border-slate-200 dark:border-[#2B3440] rounded-xl p-5 sm:p-6 space-y-4">
+        <div
+          id="task-8"
+          className="scroll-mt-24 bg-white dark:bg-[#161B22] border border-slate-200 dark:border-[#2B3440] rounded-xl p-5 sm:p-6 space-y-4"
+        >
           <div className="flex items-start justify-between gap-4">
             <p className="sheet-question font-medium text-[#0F172A] dark:text-[#F3F4F6]">
               <strong className="font-display font-bold text-[#4338CA] dark:text-[#E0A83B] mr-1.5">
@@ -359,7 +423,10 @@ export function ExamSheet({
         </div>
 
         {/* Q9: Word Bank */}
-        <div className="bg-white dark:bg-[#161B22] border border-slate-200 dark:border-[#2B3440] rounded-xl p-5 sm:p-6 space-y-4">
+        <div
+          id="task-9"
+          className="scroll-mt-24 bg-white dark:bg-[#161B22] border border-slate-200 dark:border-[#2B3440] rounded-xl p-5 sm:p-6 space-y-4"
+        >
           <div className="flex items-start justify-between gap-4">
             <div className="space-y-1">
               <p className="sheet-question font-medium text-[#0F172A] dark:text-[#F3F4F6]">
@@ -422,7 +489,10 @@ export function ExamSheet({
         </div>
 
         {/* Q10 Case */}
-        <div className="bg-white dark:bg-[#161B22] border border-slate-200 dark:border-[#2B3440] rounded-xl p-5 sm:p-6 space-y-5">
+        <div
+          id="task-10"
+          className="scroll-mt-24 bg-white dark:bg-[#161B22] border border-slate-200 dark:border-[#2B3440] rounded-xl p-5 sm:p-6 space-y-5"
+        >
           <div className="flex items-start justify-between gap-4">
             <h3 className="sheet-question font-display font-bold text-[#0F172A] dark:text-[#F3F4F6]">
               <span className="text-[#4338CA] dark:text-[#E0A83B] mr-1.5">Завдання 10.</span>
@@ -496,7 +566,10 @@ export function ExamSheet({
         </div>
 
         {/* Q11 Case */}
-        <div className="bg-white dark:bg-[#161B22] border border-slate-200 dark:border-[#2B3440] rounded-xl p-5 sm:p-6 space-y-5">
+        <div
+          id="task-11"
+          className="scroll-mt-24 bg-white dark:bg-[#161B22] border border-slate-200 dark:border-[#2B3440] rounded-xl p-5 sm:p-6 space-y-5"
+        >
           <div className="flex items-start justify-between gap-4">
             <h3 className="sheet-question font-display font-bold text-[#0F172A] dark:text-[#F3F4F6]">
               <span className="text-[#4338CA] dark:text-[#E0A83B] mr-1.5">Завдання 11.</span>
@@ -583,7 +656,10 @@ export function ExamSheet({
           </span>
         </div>
 
-        <div className="bg-white dark:bg-[#161B22] border border-slate-200 dark:border-[#2B3440] rounded-xl p-5 sm:p-6 space-y-5">
+        <div
+          id="task-12"
+          className="scroll-mt-24 bg-white dark:bg-[#161B22] border border-slate-200 dark:border-[#2B3440] rounded-xl p-5 sm:p-6 space-y-5"
+        >
           <div className="flex items-start justify-between gap-4">
             <h3 className="sheet-question font-display font-bold text-[#0F172A] dark:text-[#F3F4F6]">
               <span className="text-[#4338CA] dark:text-[#E0A83B] mr-1.5">Завдання 12.</span>
